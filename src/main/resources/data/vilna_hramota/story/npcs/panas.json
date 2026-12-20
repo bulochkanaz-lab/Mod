@@ -1,0 +1,8 @@
+{
+  "kind": "human",
+  "morning": "bridge.panas",
+  "evening": "bridge.panas",
+  "night": "bridge.panas",
+  "named": true,
+  "child": false
+}

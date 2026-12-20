@@ -47,7 +47,7 @@ public final class ClientDialogue {
     }
 
     /** Що вже сказали в цій розмові (клавіша H). */
-    public record Line(Component speaker, Component text, boolean answer) {
+    public record Line(String speakerId, Component speaker, Component text, boolean answer) {
     }
 
     public static void setPortrait(Portrait value) {
@@ -75,7 +75,7 @@ public final class ClientDialogue {
             history.clear();
         }
         if (!view.text().isEmpty()) {
-            history.add(new Line(speakerLabel(view), Component.translatable(view.text()), false));
+            history.add(new Line(view.speaker(), speakerLabel(view), Component.translatable(view.text()), false));
         }
         current = view;
         waiting = 0;
@@ -93,7 +93,7 @@ public final class ClientDialogue {
         }
         if (choice != DialogueChoice.NEXT) {
             current.options().stream().filter(option -> option.index() == choice).findFirst().ifPresent(option ->
-                    history.add(new Line(Component.translatable("dialogue.hero"), Component.translatable(option.text()), true)));
+                    history.add(new Line("", Component.translatable("dialogue.hero"), Component.translatable(option.text()), true)));
         }
         waiting = ANSWER_TIMEOUT_TICKS;
         PacketDistributor.sendToServer(new DialogueChoice(current.session(), current.node(), choice));

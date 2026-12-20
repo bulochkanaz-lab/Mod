@@ -1,0 +1,8 @@
+{
+  "kind": "human",
+  "morning": "market.dokiia",
+  "evening": "market.dokiia",
+  "night": "market.dokiia",
+  "named": false,
+  "child": false
+}

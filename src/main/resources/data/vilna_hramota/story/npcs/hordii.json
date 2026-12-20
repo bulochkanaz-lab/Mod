@@ -1,0 +1,8 @@
+{
+  "kind": "human",
+  "morning": "count.guard",
+  "evening": "count.report",
+  "night": "count.guard_home",
+  "named": true,
+  "child": false
+}

@@ -79,16 +79,13 @@ public final class DialogueScreen extends Screen {
 
     /** Текст репліки. Якщо у вузлі лише варіанти, лишається остання сказана репліка, щоб було видно, на що відповідаєш. */
     private ClientDialogue.Line shownLine() {
-        if (!view.text().isEmpty()) {
-            return new ClientDialogue.Line(ClientDialogue.speakerLabel(view), Component.translatable(view.text()), false);
-        }
         List<ClientDialogue.Line> history = ClientDialogue.history();
         for (int i = history.size() - 1; i >= 0; i--) {
             if (!history.get(i).answer()) {
                 return history.get(i);
             }
         }
-        return new ClientDialogue.Line(Component.empty(), Component.empty(), false);
+        return new ClientDialogue.Line("", Component.empty(), Component.empty(), false);
     }
 
     private String fullText() {
@@ -108,20 +105,18 @@ public final class DialogueScreen extends Screen {
         return text.substring(0, Math.min(text.length(), typedTicks * CHARS_PER_TICK));
     }
 
-    private boolean hasPortrait() {
-        return !view.speaker().isEmpty();
-    }
-
     // ---- Малювання ----
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.render(graphics, mouseX, mouseY, partialTick);
+        var shown = shownLine();
+        boolean hasPortrait = !shown.speakerId().isEmpty();
         int panelWidth = Math.min(width - 20, PANEL_WIDTH);
-        int textLeft = (width - panelWidth) / 2 + PAD + (hasPortrait() ? PORTRAIT + PAD : 0);
+        int textLeft = (width - panelWidth) / 2 + PAD + (hasPortrait ? PORTRAIT + PAD : 0);
         int textWidth = (width + panelWidth) / 2 - PAD - textLeft;
 
-        Component speaker = shownLine().speaker();
+        Component speaker = shown.speaker();
         List<FormattedCharSequence> text = font.split(Component.literal(typedText()), textWidth);
         List<List<FormattedCharSequence>> choices = new ArrayList<>();
         if (typed()) {
@@ -140,7 +135,7 @@ public final class DialogueScreen extends Screen {
         if (view.major()) {
             height += lineHeight + 2;
         }
-        height = Math.max(height, hasPortrait() ? PORTRAIT + 2 * PAD : 0);
+        height = Math.max(height, hasPortrait ? PORTRAIT + 2 * PAD : 0);
 
         panelLeft = (width - panelWidth) / 2;
         panelRight = panelLeft + panelWidth;
@@ -152,11 +147,11 @@ public final class DialogueScreen extends Screen {
             graphics.renderOutline(panelLeft + 1, panelTop + 1, panelWidth - 2, height - 2, MAJOR_BORDER);
         }
 
-        if (hasPortrait()) {
+        if (hasPortrait) {
             int x = panelLeft + PAD;
             int y = panelTop + PAD;
             graphics.renderOutline(x - 1, y - 1, PORTRAIT + 2, PORTRAIT + 2, BORDER);
-            ClientDialogue.portrait().render(graphics, view.speaker(), x, y, PORTRAIT, partialTick);
+            ClientDialogue.portrait().render(graphics, shown.speakerId(), x, y, PORTRAIT, partialTick);
         }
 
         int y = panelTop + PAD;
@@ -238,7 +233,8 @@ public final class DialogueScreen extends Screen {
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
-            // Розмова не закривається: меню паузи, а потім ClientDialogue відкриє вікно знову.
+            // pauseGame працює тільки без активного екрана. Сесію збереже ClientDialogue.
+            minecraft.setScreen(null);
             minecraft.pauseGame(false);
             return true;
         }

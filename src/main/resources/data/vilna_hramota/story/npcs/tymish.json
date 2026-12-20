@@ -1,0 +1,8 @@
+{
+  "kind": "human",
+  "morning": "dungeon.cell_2",
+  "evening": "dungeon.cell_2",
+  "night": "dungeon.cell_2",
+  "named": false,
+  "child": false
+}

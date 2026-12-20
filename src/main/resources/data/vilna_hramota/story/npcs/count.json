@@ -1,0 +1,8 @@
+{
+  "kind": "human",
+  "morning": "count.office",
+  "evening": "count.yard",
+  "night": "count.office",
+  "named": true,
+  "child": false
+}

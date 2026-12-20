@@ -1,0 +1,8 @@
+{
+  "kind": "human",
+  "morning": "count.kremin",
+  "evening": "count.store",
+  "night": "count.store",
+  "named": true,
+  "child": false
+}

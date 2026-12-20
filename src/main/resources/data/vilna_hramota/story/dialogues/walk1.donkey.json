@@ -1,0 +1,19 @@
+{
+  "id": "walk1.donkey",
+  "start": "a1",
+  "nodes": {
+    "a1": { "speaker": "zlata",  "text": "dlg.walk1.a1", "look_at": "podatok", "next": "a2" },
+    "a2": { "speaker": "hordii", "text": "dlg.walk1.a2", "next": "a3" },
+    "a3": { "speaker": "zlata",  "text": "dlg.walk1.a3", "next": "a4" },
+    "a4": { "speaker": "hordii", "text": "dlg.walk1.a4", "next": "c1" },
+    "c1": { "choices": [
+      { "text": "dlg.walk1.c1.hay", "next": "a5",
+        "effects": [ { "type": "add_scale", "scale": "trust_zlata", "value": 2 },
+                     { "type": "set_flag", "flag": "zlata.knows_kremin" } ] },
+      { "text": "dlg.walk1.c1.carrot", "next": "a5",
+        "effects": [ { "type": "add_scale", "scale": "trust_zlata", "value": 2 } ] },
+      { "text": "dlg.walk1.c1.silent", "next": "a5" }
+    ] },
+    "a5": { "speaker": "zlata", "text": "dlg.walk1.a5", "end": true }
+  }
+}
