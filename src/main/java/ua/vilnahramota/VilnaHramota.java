@@ -7,6 +7,9 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.common.NeoForge;
 import org.slf4j.Logger;
 import ua.vilnahramota.server.command.VgCommand;
+import ua.vilnahramota.server.world.WorldCommands;
+import ua.vilnahramota.server.world.ZoneProtection;
+import ua.vilnahramota.server.world.ZoneService;
 
 /**
  * Точка входу мода «Вільна грамота».
@@ -25,5 +28,10 @@ public final class VilnaHramota {
 
         // М1: команди розробника /vg. StoryService окремої реєстрації не потребує.
         NeoForge.EVENT_BUS.addListener(VgCommand::register);
+
+        // М3: карта, команди будівельника й захист світу.
+        NeoForge.EVENT_BUS.register(ZoneService.class);
+        NeoForge.EVENT_BUS.addListener(WorldCommands::register);
+        NeoForge.EVENT_BUS.register(ZoneProtection.class);
     }
 }
