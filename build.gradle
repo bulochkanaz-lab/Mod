@@ -75,6 +75,12 @@ neoForge {
             sourceSet(sourceSets.main)
         }
     }
+
+    // README ModDevGradle, "Unit testing with JUnit": тести бачать класи Minecraft і DFU.
+    unitTest {
+        enable()
+        testedMod = mods."${mod_id}"
+    }
 }
 
 configurations {
@@ -82,7 +88,16 @@ configurations {
 }
 
 dependencies {
-    // М0: залежностей, крім NeoForge, немає (TECH_SPEC 2.4).
+    // TECH_SPEC 2.4: крім NeoForge, лише JUnit 5 для тестів core.
+    // Координати й версія з README ModDevGradle, розділ "Unit testing with JUnit".
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.7.1'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.named('test', Test).configure {
+    useJUnitPlatform()
+    // CoreImportsTest перевіряє правило TECH_SPEC 2.6.1 за вихідними файлами core.
+    systemProperty 'vilnahramota.coreSources', file('src/main/java/ua/vilnahramota/core').absolutePath
 }
 
 // META-INF/neoforge.mods.toml лежить у src/main/resources статичним файлом (TECH_SPEC 2.5),

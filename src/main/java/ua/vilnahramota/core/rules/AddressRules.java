@@ -1,0 +1,58 @@
+package ua.vilnahramota.core.rules;
+
+import ua.vilnahramota.core.state.Address;
+import ua.vilnahramota.core.state.Alley;
+import ua.vilnahramota.core.state.CaseFile;
+import ua.vilnahramota.core.state.Housing;
+import ua.vilnahramota.core.state.StoryState;
+
+/** Прописка: адреса — це запис у книзі, а не місце, де герой ночує (TECH_SPEC 6.2). */
+public final class AddressRules {
+    public enum Outcome { OK, WARNING, FINE, ARREST }
+
+    /** Штраф другого ранку без адреси. Баланс: пізніше винести в balance.json (М2). */
+    public static final int FINE = 20;
+
+    /** Прапорець купленої хати, той самий, що owner_flag ділянки в zones (TECH_SPEC 4.1). */
+    public static final String HOUSE_BOUGHT_FLAG = "house.bought";
+
+    private AddressRules() {
+    }
+
+    /** Щоранку, коли герой уже вільний. daysWithout рахує й сьогоднішній ранок. */
+    public static Outcome morning(Address address, int daysWithout) {
+        if (address != Address.NONE) return Outcome.OK;
+        return switch (daysWithout) {
+            case 0, 1 -> Outcome.WARNING;
+            case 2 -> Outcome.FINE;
+            default -> Outcome.ARREST;
+        };
+    }
+
+    /** Новий ранок: без адреси лічильник росте, з адресою обнуляється. */
+    public static int daysWithoutAfterMorning(Address address, int daysWithout) {
+        return address == Address.NONE ? daysWithout + 1 : 0;
+    }
+
+    /**
+     * Чи можна записати героя за цією адресою.
+     * До грамоти він спить у бараку графа (TECH_SPEC 3.4, c4.charter). Вільний містянин із грамотою живе
+     * в родині Тимоша, якщо в провулку герой допоміг Лесеві, у монастирі, який приймає завжди (Б5),
+     * або у власній хаті, якщо її куплено.
+     */
+    public static boolean canMoveTo(StoryState state, Address target) {
+        Housing housing = state.housing();
+        return switch (target) {
+            case NONE -> true;
+            case BARRACKS -> !housing.charter();
+            case FAMILY -> housing.charter() && state.caseFile().alley() == Alley.HELPED;
+            case MONASTERY -> housing.charter();
+            case OWN_HOUSE -> housing.charter() && state.hasFlag(HOUSE_BOUGHT_FLAG);
+        };
+    }
+
+    /** Терпіння Ганни, з яким герой оселяється в родині: залежить від вироку (TECH_SPEC 6.5). */
+    public static int familyStartPatience(CaseFile caseFile) {
+        return Verdict.of(caseFile.score()).hannaPatience;
+    }
+}

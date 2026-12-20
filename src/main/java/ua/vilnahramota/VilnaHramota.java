@@ -4,7 +4,9 @@ import com.mojang.logging.LogUtils;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.common.NeoForge;
 import org.slf4j.Logger;
+import ua.vilnahramota.server.command.VgCommand;
 
 /**
  * Точка входу мода «Вільна грамота».
@@ -20,5 +22,8 @@ public final class VilnaHramota {
         // Реєстрації на шині мода (modEventBus) і на NeoForge.EVENT_BUS
         // додаватимуться тут у наступних модулях. Поки порожньо.
         LOGGER.info("Вільна грамота: мод завантажено (М0, каркас)");
+
+        // М1: команди розробника /vg. StoryService окремої реєстрації не потребує.
+        NeoForge.EVENT_BUS.addListener(VgCommand::register);
     }
 }

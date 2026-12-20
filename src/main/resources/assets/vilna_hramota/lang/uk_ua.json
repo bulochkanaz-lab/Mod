@@ -1,4 +1,32 @@
 {
   "modmenu.nameTranslation.vilna_hramota": "Вільна грамота",
-  "itemGroup.vilna_hramota": "Вільна грамота"
+  "itemGroup.vilna_hramota": "Вільна грамота",
+
+  "vg.yes": "так",
+  "vg.no": "ні",
+  "vg.none": "немає",
+
+  "vg.scale.trust_zlata": "Довіра Злати",
+  "vg.scale.respect_city": "Повага міста",
+  "vg.scale.patience_hanna": "Терпіння Ганни",
+  "vg.scale.anger_baron": "Гнів барона",
+
+  "vg.state.unreadable": "Увага: файл стану не прочитано. Зміни не зберігаються, поки не виконаєш /vg reset.",
+  "vg.state.progress": "Вузол %s · розділ %s · схема %s",
+  "vg.state.clock": "День %s · фаза %s",
+  "vg.state.scales": "Довіра Злати %s · Повага міста %s · Терпіння Ганни %s · Гнів барона %s",
+  "vg.state.no_patience": "— (герой не в родині)",
+  "vg.state.purse": "Монети %s · Борг %s",
+  "vg.state.housing": "Адреса %s · Вільний %s · Грамота %s · Ранків без адреси %s",
+  "vg.state.case": "Провулок %s · Докази %s · Очки суду %s",
+  "vg.state.workshop": "Майстерня: етап %s",
+  "vg.state.flags": "Прапорці (%s): %s",
+
+  "vg.scale.set": "%s: %s",
+  "vg.flag.set": "Прапорець %s: %s",
+  "vg.coins.set": "Монети: %s",
+  "vg.goto.done": "Вузол %s · розділ %s",
+  "vg.goto.unknown": "Невідомий вузол: %s",
+  "vg.reset.done": "Стан історії скинуто до стартового",
+  "vg.error.unknown_scale": "Невідома шкала: %s. Є: %s"
 }
