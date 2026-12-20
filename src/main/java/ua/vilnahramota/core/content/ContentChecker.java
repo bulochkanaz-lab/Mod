@@ -27,6 +27,9 @@ public final class ContentChecker {
     /** На скільки найбільше може змінитися шкала за один ефект (TECH_SPEC 4.5). */
     public static final int MAX_SCALE_STEP = 40;
 
+    /** Скільки варіантів може мати вузол: їх вибирають клавішами 1–4 (TECH_SPEC 7.7). */
+    public static final int MAX_CHOICES = 4;
+
     /**
      * Прапорці, які ставить код, а не контент. Модуль, що ставить прапорець у Java, дописує його сюди,
      * інакше умова з цим прапорцем не пройде перевірку «читається, але ніде не ставиться».
@@ -149,6 +152,12 @@ public final class ContentChecker {
             node.next().ifPresent(next -> nextNode(dialogue, at, next));
             if (node.choices().isEmpty() && node.text().isEmpty()) {
                 problem(at, "немає тексту репліки (text)");
+            }
+            if (node.major() && node.choices().isEmpty()) {
+                problem(at, "major буває лише у вузлі з choices: це рамка головного вибору");
+            }
+            if (node.choices().size() > MAX_CHOICES) {
+                problem(at, node.choices().size() + " варіантів, а клавіш вибору лише " + MAX_CHOICES + " (1–" + MAX_CHOICES + ")");
             }
             node.text().ifPresent(key -> lang(at, key));
             node.speaker().ifPresent(npc -> npc(at, "speaker", npc));

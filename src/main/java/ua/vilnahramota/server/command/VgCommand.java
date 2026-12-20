@@ -6,6 +6,7 @@ import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -19,6 +20,8 @@ import ua.vilnahramota.core.state.Progress;
 import ua.vilnahramota.core.state.Scale;
 import ua.vilnahramota.core.state.Scales;
 import ua.vilnahramota.core.state.StoryState;
+import ua.vilnahramota.server.content.ContentLoader;
+import ua.vilnahramota.server.story.DialogueService;
 import ua.vilnahramota.server.story.StoryService;
 
 import java.util.ArrayList;
@@ -67,7 +70,24 @@ public final class VgCommand {
                         .then(Commands.argument("node", StringArgumentType.word())
                                 .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(Progress.NODES, builder))
                                 .executes(VgCommand::goTo)))
-                .then(Commands.literal("reset").executes(VgCommand::reset)));
+                .then(Commands.literal("reset").executes(VgCommand::reset))
+                .then(Commands.literal("dialogue")
+                        .then(Commands.argument("id", StringArgumentType.word())
+                                .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(
+                                        ContentLoader.current().dialogues().keySet(), builder))
+                                .executes(VgCommand::startDialogue))));
+    }
+
+    /** М5: розмова з dialogues/ для перевірки, поки її не запускають сцени (М6) і NPC. */
+    private static int startDialogue(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        ServerPlayer player = ctx.getSource().getPlayerOrException();
+        String id = StringArgumentType.getString(ctx, "id");
+        if (!DialogueService.start(player, id)) {
+            ctx.getSource().sendFailure(Component.translatable("vg.dialogue.unknown", id));
+            return 0;
+        }
+        ctx.getSource().sendSuccess(() -> Component.translatable("vg.dialogue.started", id), false);
+        return 1;
     }
 
     private static boolean allowed(CommandSourceStack source) {

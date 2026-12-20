@@ -7,7 +7,9 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.common.NeoForge;
 import org.slf4j.Logger;
 import ua.vilnahramota.server.command.VgCommand;
+import ua.vilnahramota.network.Packets;
 import ua.vilnahramota.server.content.ContentLoader;
+import ua.vilnahramota.server.story.DialogueService;
 
 /**
  * Точка входу мода «Вільна грамота».
@@ -29,5 +31,9 @@ public final class VilnaHramota {
 
         // М2: контент історії з data/vilna_hramota/story/, під час запуску світу й після /reload.
         NeoForge.EVENT_BUS.addListener(ContentLoader::register);
+
+        // М5: розмови. Пакети реєструються на шині мода, сесії стежать за виходом гравця й зупинкою сервера.
+        modEventBus.addListener(Packets::register);
+        NeoForge.EVENT_BUS.register(DialogueService.class);
     }
 }

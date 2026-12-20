@@ -28,9 +28,10 @@ public record Dialogue(String id, String start, Map<String, Node> nodes) {
      * @param text    ключ репліки в lang/uk_ua.json
      * @param lookAt  NPC, на якого дивиться мовець (розмови через осла, TECH_SPEC 5.6)
      * @param effects ефекти, коли вузол показано
+     * @param major   головний вибір: рамка «Це не можна буде змінити» (TECH_SPEC 7.3); лише у вузлі з choices
      */
     public record Node(Optional<String> speaker, Optional<String> text, Optional<String> lookAt, List<Effect> effects,
-                       Optional<String> next, List<Choice> choices, boolean end) {
+                       Optional<String> next, List<Choice> choices, boolean end, boolean major) {
         public Node {
             effects = List.copyOf(effects);
             choices = List.copyOf(choices);
@@ -43,7 +44,8 @@ public record Dialogue(String id, String start, Map<String, Node> nodes) {
                 Effect.CODEC.listOf().optionalFieldOf("effects", List.of()).forGetter(Node::effects),
                 ContentCodecs.ID.optionalFieldOf("next").forGetter(Node::next),
                 Choice.CODEC.listOf().optionalFieldOf("choices", List.of()).forGetter(Node::choices),
-                Codec.BOOL.optionalFieldOf("end", false).forGetter(Node::end)
+                Codec.BOOL.optionalFieldOf("end", false).forGetter(Node::end),
+                Codec.BOOL.optionalFieldOf("major", false).forGetter(Node::major)
         ).apply(i, Node::new)));
     }
 

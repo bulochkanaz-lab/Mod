@@ -147,8 +147,13 @@ public final class StoryService {
 
     /** Чи виконується умова з контенту для цього гравця (TECH_SPEC 4.2). */
     public static boolean test(ServerPlayer player, Condition condition) {
+        return condition.test(context(player));
+    }
+
+    /** Що бачать умови для цього гравця: стан історії зараз і його речі. */
+    public static Condition.Context context(ServerPlayer player) {
         StoryState state = getState(player);
-        return condition.test(new Condition.Context() {
+        return new Condition.Context() {
             @Override
             public StoryState state() {
                 return state;
@@ -158,7 +163,7 @@ public final class StoryService {
             public int itemCount(String item) {
                 return countItems(player, item);
             }
-        });
+        };
     }
 
     /**

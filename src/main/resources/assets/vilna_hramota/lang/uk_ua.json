@@ -28,5 +28,14 @@
   "vg.goto.done": "Вузол %s · розділ %s",
   "vg.goto.unknown": "Невідомий вузол: %s",
   "vg.reset.done": "Стан історії скинуто до стартового",
-  "vg.error.unknown_scale": "Невідома шкала: %s. Є: %s"
+  "vg.error.unknown_scale": "Невідома шкала: %s. Є: %s",
+  "vg.dialogue.started": "Розмова %s",
+  "vg.dialogue.unknown": "Немає діалогу %s",
+
+  "dialogue.title": "Розмова",
+  "dialogue.continue": "Пробіл: далі",
+  "dialogue.history": "H: що вже сказали",
+  "dialogue.history.title": "Що вже сказали",
+  "dialogue.major": "Це не можна буде змінити",
+  "dialogue.hero": "Ніхто"
 }

@@ -250,6 +250,23 @@ class ContentCheckerTest {
     }
 
     @Test
+    void majorFrameOnlyOnAChoiceAndAtMostFourChoices() {
+        List<String> problems = new Content().dialogue("""
+                { "id": "m", "start": "a", "nodes": {
+                  "a": { "text": "ok.a", "major": true, "next": "c" },
+                  "c": { "major": true, "choices": [
+                    { "text": "ok.1", "end": true }, { "text": "ok.2", "end": true }, { "text": "ok.3", "end": true },
+                    { "text": "ok.4", "end": true }, { "text": "ok.5", "end": true }
+                  ] }
+                } }
+                """).check();
+
+        assertProblem(problems, "діалог m, вузол a: major буває лише у вузлі з choices");
+        assertProblem(problems, "діалог m, вузол c: 5 варіантів, а клавіш вибору лише 4");
+        assertEquals(2, problems.size(), () -> String.join("\n", problems));
+    }
+
+    @Test
     void missingBalanceIsAProblem() {
         assertProblem(new Content().noBalance().check(), "balance.json");
     }
