@@ -1,0 +1,30 @@
+# Метадані мода «Вільна грамота».
+# Формат: https://docs.neoforged.net/docs/gettingstarted/modfiles
+# Версію мода тримайте однаковою тут і в gradle.properties (mod_version).
+
+modLoader="javafml"
+loaderVersion="[4,)"
+# Р6 за замовчуванням: код під MIT, карта й тексти з правами автора.
+license="MIT"
+
+[[mods]]
+modId="vilna_hramota"
+version="0.1.0-alpha"
+displayName="Вільна грамота"
+description='''
+Сюжетний мод для одного гравця: чужинець без грамоти проходить шлях від рабства до волі й паперової майстерні.
+'''
+
+[[dependencies.vilna_hramota]]
+    modId="neoforge"
+    type="required"
+    versionRange="[21.1.268,21.2)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.vilna_hramota]]
+    modId="minecraft"
+    type="required"
+    versionRange="[1.21.1]"
+    ordering="NONE"
+    side="BOTH"
