@@ -2,21 +2,25 @@ package ua.vilnahramota.core.state;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import ua.vilnahramota.core.content.Balance;
 
 /** Чотири шкали від 0 до 100 (TECH_SPEC 3.2). Межі тримає ScaleRules. */
 public record Scales(int trustZlata, int respectCity, int patienceHanna, int angerBaron) {
     /** patienceHanna = -1, поки герой не живе в родині Тимоша (TECH_SPEC 3.2). */
     public static final int NO_PATIENCE = -1;
 
-    /** Стартові значення зі сценарію. Баланс: пізніше винести в balance.json (М2). */
-    public static final Scales INITIAL = new Scales(20, 0, NO_PATIENCE, 0);
-
     public static final Codec<Scales> CODEC = RecordCodecBuilder.create(i -> i.group(
-            StateCodecs.field(Codec.INT, "trust_zlata", INITIAL.trustZlata).forGetter(Scales::trustZlata),
-            StateCodecs.field(Codec.INT, "respect_city", INITIAL.respectCity).forGetter(Scales::respectCity),
-            StateCodecs.field(Codec.INT, "patience_hanna", INITIAL.patienceHanna).forGetter(Scales::patienceHanna),
-            StateCodecs.field(Codec.INT, "anger_baron", INITIAL.angerBaron).forGetter(Scales::angerBaron)
+            StateCodecs.lazyField(Codec.INT, "trust_zlata", () -> initial().trustZlata).forGetter(Scales::trustZlata),
+            StateCodecs.lazyField(Codec.INT, "respect_city", () -> initial().respectCity).forGetter(Scales::respectCity),
+            StateCodecs.field(Codec.INT, "patience_hanna", NO_PATIENCE).forGetter(Scales::patienceHanna),
+            StateCodecs.lazyField(Codec.INT, "anger_baron", () -> initial().angerBaron).forGetter(Scales::angerBaron)
     ).apply(i, Scales::new));
+
+    /** Стартові значення зі сценарію, з balance.json (розділ "start"). */
+    public static Scales initial() {
+        Balance.Start start = Balance.current().start();
+        return new Scales(start.trustZlata(), start.respectCity(), NO_PATIENCE, start.angerBaron());
+    }
 
     public int get(Scale scale) {
         return switch (scale) {

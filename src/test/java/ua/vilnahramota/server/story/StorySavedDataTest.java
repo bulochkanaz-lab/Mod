@@ -2,7 +2,9 @@ package ua.vilnahramota.server.story;
 
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.StringTag;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import ua.vilnahramota.core.content.TestBalance;
 import ua.vilnahramota.core.event.StoryEvent;
 import ua.vilnahramota.core.state.Address;
 import ua.vilnahramota.core.state.Alley;
@@ -15,6 +17,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Стан переживає вихід із гри: запис у NBT і читання назад (TECH_SPEC 3.1, критерій М1). */
 class StorySavedDataTest {
+    @BeforeAll
+    static void balance() {
+        TestBalance.install();
+    }
+
     @Test
     void stateSurvivesSaveAndLoad() {
         StoryState state = StoryState.initial();

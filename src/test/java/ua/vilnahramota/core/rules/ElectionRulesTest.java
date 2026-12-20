@@ -1,11 +1,18 @@
 package ua.vilnahramota.core.rules;
 
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import ua.vilnahramota.core.content.TestBalance;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /** Голоси й вага скрині (TECH_SPEC 6.12, Б9, Б11). */
 class ElectionRulesTest {
+    @BeforeAll
+    static void balance() {
+        TestBalance.install();
+    }
+
     @Test
     void oldVotersSplitEvenlyAndEveryCharterAddsAVoteForYavir() {
         assertEquals(new ElectionRules.Votes(30, 30), ElectionRules.count(0));

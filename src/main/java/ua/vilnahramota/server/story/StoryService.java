@@ -1,14 +1,28 @@
 package ua.vilnahramota.server.story;
 
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import ua.vilnahramota.VilnaHramota;
+import ua.vilnahramota.core.content.Condition;
+import ua.vilnahramota.core.content.Effect;
 import ua.vilnahramota.core.event.StoryEvent;
 import ua.vilnahramota.core.rules.AddressRules;
 import ua.vilnahramota.core.state.Address;
 import ua.vilnahramota.core.state.Alley;
 import ua.vilnahramota.core.state.Scale;
 import ua.vilnahramota.core.state.StoryState;
+
+import java.util.List;
+import java.util.Optional;
 
 /**
  * Єдиний вхід до стану історії (TECH_SPEC 2.6, правило 2). Інші класи стан лише читають,
@@ -131,6 +145,44 @@ public final class StoryService {
         return apply(server, new StoryEvent.GoTo(node));
     }
 
+    /** Чи виконується умова з контенту для цього гравця (TECH_SPEC 4.2). */
+    public static boolean test(ServerPlayer player, Condition condition) {
+        StoryState state = getState(player);
+        return condition.test(new Condition.Context() {
+            @Override
+            public StoryState state() {
+                return state;
+            }
+
+            @Override
+            public int itemCount(String item) {
+                return countItems(player, item);
+            }
+        });
+    }
+
+    /**
+     * Виконує ефекти з контенту по черзі (TECH_SPEC 4.2). Ефекти стану стають подіями й проходять через apply,
+     * предмети й звук діють на гравця. Повертає стан після всіх ефектів.
+     */
+    public static StoryState applyEffects(ServerPlayer player, List<Effect> effects) {
+        MinecraftServer server = player.server;
+        for (Effect effect : effects) {
+            Optional<StoryEvent> event = effect.toEvent();
+            if (event.isPresent()) {
+                apply(server, event.get());
+                continue;
+            }
+            switch (effect) {
+                case Effect.GiveItem give -> giveItems(player, give.item(), give.count());
+                case Effect.TakeItem take -> takeItems(player, take.item(), take.count());
+                case Effect.PlaySound sound -> playSound(player, sound);
+                default -> VilnaHramota.LOGGER.error("Effect {} has neither a story event nor a world action", effect.type());
+            }
+        }
+        return getState(server);
+    }
+
     /** Скидає стан до стартового, навіть якщо файл не вдалося прочитати. */
     public static StoryState reset(MinecraftServer server) {
         StorySavedData data = data(server);
@@ -142,5 +194,66 @@ public final class StoryService {
 
     private static StorySavedData data(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(StorySavedData.FACTORY, StorySavedData.FILE_ID);
+    }
+
+    /** Предмет за ідентифікатором або повітря, якщо такого немає (checkContent цього не пропускає). */
+    private static Item item(String id) {
+        ResourceLocation location = ResourceLocation.tryParse(id);
+        return location == null ? Items.AIR : BuiltInRegistries.ITEM.get(location);
+    }
+
+    /** Як ванільний /clear з кількістю 0: інвентар, сітка крафту й предмет у курсорі. */
+    private static int countItems(ServerPlayer player, String id) {
+        Item item = item(id);
+        if (item == Items.AIR) {
+            return 0;
+        }
+        return player.getInventory().clearOrCountMatchingItems(stack -> stack.is(item), 0, player.inventoryMenu.getCraftSlots());
+    }
+
+    /** Як ванільний /give: стосами, а що не влізло, падає біля гравця. */
+    private static void giveItems(ServerPlayer player, String id, int count) {
+        Item item = item(id);
+        if (item == Items.AIR) {
+            VilnaHramota.LOGGER.error("give_item: unknown item {}", id);
+            return;
+        }
+        int maxStack = new ItemStack(item).getMaxStackSize();
+        for (int left = count; left > 0; ) {
+            int size = Math.min(maxStack, left);
+            left -= size;
+            ItemStack stack = new ItemStack(item, size);
+            boolean added = player.getInventory().add(stack);
+            if (!added || !stack.isEmpty()) {
+                ItemEntity dropped = player.drop(stack, false);
+                if (dropped != null) {
+                    dropped.setNoPickUpDelay();
+                    dropped.setTarget(player.getUUID());
+                }
+            }
+        }
+        player.containerMenu.broadcastChanges();
+    }
+
+    /** Як ванільний /clear: забирає до count предметів. */
+    private static void takeItems(ServerPlayer player, String id, int count) {
+        Item item = item(id);
+        if (item == Items.AIR) {
+            VilnaHramota.LOGGER.error("take_item: unknown item {}", id);
+            return;
+        }
+        player.getInventory().clearOrCountMatchingItems(stack -> stack.is(item), count, player.inventoryMenu.getCraftSlots());
+        player.containerMenu.broadcastChanges();
+        player.inventoryMenu.slotsChanged(player.getInventory());
+    }
+
+    private static void playSound(ServerPlayer player, Effect.PlaySound sound) {
+        ResourceLocation location = ResourceLocation.tryParse(sound.sound());
+        if (location == null) {
+            VilnaHramota.LOGGER.error("play_sound: bad sound id {}", sound.sound());
+            return;
+        }
+        player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
+                SoundEvent.createVariableRangeEvent(location), SoundSource.MASTER, sound.volume(), sound.pitch());
     }
 }

@@ -53,7 +53,7 @@ neoForge {
         }
 
         // Launches GameTestServer and runs all registered gametests, then exits.
-        // Crashes while no gametests exist (expected until later modules).
+        // М2: ContentGameTests перевіряє завантаження контенту й ефекти на гравці.
         gameTestServer {
             type = "gameTestServer"
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
@@ -98,6 +98,24 @@ tasks.named('test', Test).configure {
     useJUnitPlatform()
     // CoreImportsTest перевіряє правило TECH_SPEC 2.6.1 за вихідними файлами core.
     systemProperty 'vilnahramota.coreSources', file('src/main/java/ua/vilnahramota/core').absolutePath
+    // М2: CheckContentTest читає справжні ресурси мода, а тести прикладів TECH_SPEC 4 — свої файли.
+    // Тести запускаються з build/minecraft-junit, тому шляхи абсолютні.
+    systemProperty 'vilnahramota.resources', file('src/main/resources').absolutePath
+    systemProperty 'vilnahramota.fixtures', file('src/test/resources/fixtures').absolutePath
+    // Повний текст помилки в консолі: так видно весь список проблем checkContent.
+    testLogging {
+        events 'failed'
+        exceptionFormat = 'full'
+    }
+}
+
+// TECH_SPEC 4.5: checkContent зупиняє збірку, якщо контент у data/vilna_hramota/story/ зламано.
+// Перевірка живе в JUnit (CheckContentTest), бо їй потрібні реєстри предметів і звуків гри,
+// а їх дає лише середовище тестів ModDevGradle. Тому checkContent запускає тести, і build теж.
+tasks.register('checkContent') {
+    group = 'verification'
+    description = 'Перевіряє контент історії: посилання, переклади, досяжність вузлів (TECH_SPEC 4.5).'
+    dependsOn tasks.named('test')
 }
 
 // META-INF/neoforge.mods.toml лежить у src/main/resources статичним файлом (TECH_SPEC 2.5),

@@ -2,7 +2,9 @@ package ua.vilnahramota.core.rules;
 
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import ua.vilnahramota.core.content.TestBalance;
 import ua.vilnahramota.core.state.Scales;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -10,6 +12,11 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 
 /** Перевірка балансу з TECH_SPEC 1.4: день виселення залежить від старту й допомоги вдома. */
 class HannaRulesTest {
+    @BeforeAll
+    static void balance() {
+        TestBalance.install();
+    }
+
     @ParameterizedTest
     @CsvSource({"100, 13", "80, 10", "60, 8", "40, 5"})
     void evictionDayWithoutHelp(int start, int expectedDay) {
@@ -48,7 +55,7 @@ class HannaRulesTest {
             }
             patience = morning.patience();
             if (helpEveryDay) {
-                for (int gained = 0; gained < HannaRules.DAILY_GAIN_LIMIT; gained++) {
+                for (int gained = 0; gained < HannaRules.dailyGainLimit(); gained++) {
                     patience = HannaRules.afterAction(patience, gained);
                 }
             }

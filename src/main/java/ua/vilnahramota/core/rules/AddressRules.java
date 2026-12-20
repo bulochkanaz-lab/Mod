@@ -1,5 +1,6 @@
 package ua.vilnahramota.core.rules;
 
+import ua.vilnahramota.core.content.Balance;
 import ua.vilnahramota.core.state.Address;
 import ua.vilnahramota.core.state.Alley;
 import ua.vilnahramota.core.state.CaseFile;
@@ -10,13 +11,15 @@ import ua.vilnahramota.core.state.StoryState;
 public final class AddressRules {
     public enum Outcome { OK, WARNING, FINE, ARREST }
 
-    /** Штраф другого ранку без адреси. Баланс: пізніше винести в balance.json (М2). */
-    public static final int FINE = 20;
-
     /** Прапорець купленої хати, той самий, що owner_flag ділянки в zones (TECH_SPEC 4.1). */
     public static final String HOUSE_BOUGHT_FLAG = "house.bought";
 
     private AddressRules() {
+    }
+
+    /** Штраф другого ранку без адреси, з balance.json (розділ "address"). */
+    public static int fine() {
+        return Balance.current().address().fine();
     }
 
     /** Щоранку, коли герой уже вільний. daysWithout рахує й сьогоднішній ранок. */
@@ -53,6 +56,6 @@ public final class AddressRules {
 
     /** Терпіння Ганни, з яким герой оселяється в родині: залежить від вироку (TECH_SPEC 6.5). */
     public static int familyStartPatience(CaseFile caseFile) {
-        return Verdict.of(caseFile.score()).hannaPatience;
+        return Verdict.of(caseFile.score()).hannaPatience();
     }
 }

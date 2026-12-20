@@ -1,6 +1,8 @@
 package ua.vilnahramota.core.rules;
 
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import ua.vilnahramota.core.content.TestBalance;
 import ua.vilnahramota.core.rules.EndingResolver.Ending;
 import ua.vilnahramota.core.rules.EndingResolver.Facts;
 import ua.vilnahramota.core.state.Chest;
@@ -10,6 +12,11 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /** П'ять кінцівок і Б20 (TECH_SPEC 6.13). */
 class EndingResolverTest {
+    @BeforeAll
+    static void balance() {
+        TestBalance.install();
+    }
+
     /** Скриню врятовано, повага й довіра на порозі, просили змінити закон. */
     private static final Facts BEST = new Facts(false, false, Chest.SAVED, 70, 60, Wish.CHANGE_LAW, 0, false);
 

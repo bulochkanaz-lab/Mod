@@ -1,18 +1,11 @@
 package ua.vilnahramota.core.rules;
 
+import ua.vilnahramota.core.content.Balance;
 import ua.vilnahramota.core.state.Treasurer;
 
-/** Вирок у справі Тимоша (TECH_SPEC 6.5). Баланс: пізніше винести в balance.json (М2). */
+/** Вирок у справі Тимоша (TECH_SPEC 6.5). Числа з balance.json, розділ "verdicts". */
 public enum Verdict {
-    QUARRY(40, 0), RELEASED(60, 10), ACQUITTED(80, 15), ACQUITTED_AND_ARREST(100, 20);
-
-    /** Початкове терпіння Ганни та приріст поваги міста. */
-    public final int hannaPatience, respect;
-
-    Verdict(int hannaPatience, int respect) {
-        this.hannaPatience = hannaPatience;
-        this.respect = respect;
-    }
+    QUARRY, RELEASED, ACQUITTED, ACQUITTED_AND_ARREST;
 
     public static Verdict of(int score) {
         return switch (score) {
@@ -23,12 +16,32 @@ public enum Verdict {
         };
     }
 
+    /** Початкове терпіння Ганни. */
+    public int hannaPatience() {
+        return numbers().hannaPatience();
+    }
+
+    /** Приріст поваги міста. */
+    public int respect() {
+        return numbers().respect();
+    }
+
     /** Доля скарбника за таблицею TECH_SPEC 6.5. */
     public Treasurer treasurer() {
         return switch (this) {
             case ACQUITTED_AND_ARREST -> Treasurer.ARRESTED;
             case ACQUITTED -> Treasurer.FLED;
             case RELEASED, QUARRY -> Treasurer.FREE;
+        };
+    }
+
+    private Balance.VerdictValues numbers() {
+        Balance.Verdicts verdicts = Balance.current().verdicts();
+        return switch (this) {
+            case QUARRY -> verdicts.quarry();
+            case RELEASED -> verdicts.released();
+            case ACQUITTED -> verdicts.acquitted();
+            case ACQUITTED_AND_ARREST -> verdicts.acquittedAndArrest();
         };
     }
 }

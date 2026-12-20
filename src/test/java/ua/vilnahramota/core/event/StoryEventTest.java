@@ -1,6 +1,7 @@
 package ua.vilnahramota.core.event;
 
 import org.junit.jupiter.api.Test;
+import ua.vilnahramota.core.content.TestBalance;
 import ua.vilnahramota.core.state.Address;
 import ua.vilnahramota.core.state.Alley;
 import ua.vilnahramota.core.state.CaseFile;
@@ -20,7 +21,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Події, через які StoryService змінює стан. */
 class StoryEventTest {
-    private static final StoryState START = StoryState.initial();
+    /** Стартовий стан читає balance.json, тому баланс ставимо раніше за це поле. */
+    private static final StoryState START = start();
+
+    private static StoryState start() {
+        TestBalance.install();
+        return StoryState.initial();
+    }
 
     @Test
     void scaleEventsStayWithinBounds() {

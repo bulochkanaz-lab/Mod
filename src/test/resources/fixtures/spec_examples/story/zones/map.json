@@ -1,0 +1,13 @@
+{
+  "map_version": 1,
+  "zones": {
+    "city":         { "type": "city", "from": [-200, 40, -80], "to": [-41, 140, 79] },
+    "house_13":     { "type": "plot", "from": [-184, 60, 41], "to": [-176, 70, 49], "shell": 1, "owner_flag": "house.bought" },
+    "start_meadow": { "type": "wild", "from": [280, -64, 260], "to": [439, 319, 419] }
+  },
+  "anchors": {
+    "meadow.wake":    { "pos": [360.5, 71, 340.5], "yaw": 90 },
+    "bridge.scale":   { "pos": [0.5, 68, 0.5], "yaw": 0 },
+    "dungeon.cell_2": { "pos": [-70.5, 54, 50.5], "yaw": 180 }
+  }
+}

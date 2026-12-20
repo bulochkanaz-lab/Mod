@@ -27,7 +27,7 @@ public record StoryState(
             StateCodecs.field(Codec.INT, "schema", SCHEMA).forGetter(StoryState::schema),
             StateCodecs.field(Progress.CODEC, "progress", Progress.INITIAL).forGetter(StoryState::progress),
             StateCodecs.field(Clock.CODEC, "clock", Clock.INITIAL).forGetter(StoryState::clock),
-            StateCodecs.field(Scales.CODEC, "scales", Scales.INITIAL).forGetter(StoryState::scales),
+            StateCodecs.lazyField(Scales.CODEC, "scales", Scales::initial).forGetter(StoryState::scales),
             StateCodecs.field(Purse.CODEC, "purse", Purse.INITIAL).forGetter(StoryState::purse),
             StateCodecs.field(Housing.CODEC, "housing", Housing.INITIAL).forGetter(StoryState::housing),
             StateCodecs.field(CaseFile.CODEC, "case_file", CaseFile.INITIAL).forGetter(StoryState::caseFile),
@@ -49,9 +49,9 @@ public record StoryState(
         patches = StateCodecs.stringSet(patches);
     }
 
-    /** Стан нової гри: галявина, перший день, стартові шкали зі сценарію. */
+    /** Стан нової гри: галявина, перший день, стартові шкали з balance.json. */
     public static StoryState initial() {
-        return new StoryState(SCHEMA, Progress.INITIAL, Clock.INITIAL, Scales.INITIAL,
+        return new StoryState(SCHEMA, Progress.INITIAL, Clock.INITIAL, Scales.initial(),
                 Purse.INITIAL, Housing.INITIAL, CaseFile.INITIAL, Trade.INITIAL,
                 Workshop.INITIAL, Election.INITIAL,
                 Map.of(), Set.of(), Map.of(), List.of(), Set.of());
@@ -87,5 +87,26 @@ public record StoryState(
 
     public StoryState withFlags(Set<String> value) {
         return new StoryState(schema, progress, clock, scales, purse, housing, caseFile, trade, workshop, election, npcs, value, counters, facts, patches);
+    }
+
+    public StoryState withClock(Clock value) {
+        return new StoryState(schema, progress, value, scales, purse, housing, caseFile, trade, workshop, election, npcs, flags, counters, facts, patches);
+    }
+
+    public StoryState withNpcs(Map<String, NpcState> value) {
+        return new StoryState(schema, progress, clock, scales, purse, housing, caseFile, trade, workshop, election, value, flags, counters, facts, patches);
+    }
+
+    public StoryState withFacts(List<Fact> value) {
+        return new StoryState(schema, progress, clock, scales, purse, housing, caseFile, trade, workshop, election, npcs, flags, counters, value, patches);
+    }
+
+    public StoryState withPatches(Set<String> value) {
+        return new StoryState(schema, progress, clock, scales, purse, housing, caseFile, trade, workshop, election, npcs, flags, counters, facts, value);
+    }
+
+    /** Що історія пам'ятає про NPC; кого ще немає в npcs, той у стартовому стані NpcState.INITIAL. */
+    public NpcState npc(String id) {
+        return npcs.getOrDefault(id, NpcState.INITIAL);
     }
 }

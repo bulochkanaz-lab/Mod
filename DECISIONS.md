@@ -43,3 +43,90 @@
 - `StateMigrations`: з першою зміною схеми (3.8).
 - Позначка історії, щоб правила діяли лише у світі «Вільної грамоти» (2.7): М11.
 - Пакет `StorySnapshot` для клієнта (3.7): разом із HUD.
+
+## 2026-12-20 — М2: Завантаження JSON, умови, ефекти, checkContent
+[Claude] 2026-12-20. Гілка `module/M2`. Її створено від `module/M1`, а не від `main`: М2 стоїть на коді М1, а М1 ще чекає перевірки автора.
+
+### Що зроблено
+- `core/content`: моделі контенту з кодеками DFU. `Condition` має 13 типів, `Effect` 15 типів (обидва списки з 4.2). Є `Dialogue` (4.2), `Quest` (4.3), `Scene` з 15 видами кроків (4.4), `Balance` (числа з `balance.json`), `ContentSet` (увесь контент), `ContentChecker` (перевірки 4.5 і 9.4) і `ContentCodecs` (спільні кодеки).
+- `core/event`: нові події для ефектів, що змінюють стан: `AddDebt`, `AddEvidence`, `StartQuest`, `StartScene`, `ApplyPatch`, `EndPhase`, `RecordFact`, `SetNpc`.
+- `server/content/ContentLoader`: слухач `SimpleJsonResourceReloadListener` на теку `story/`, підключений через `AddReloadListenerEvent`. Працює під час запуску світу й після `/reload`.
+- `server/story/StoryService`: додано `test(player, condition)` і `applyEffects(player, effects)`. Ефекти стану стають подіями й проходять через `apply`, предмети й звук діють на гравця.
+- `balance.json` заповнено. Правила М1 більше не тримають чисел балансу в коді, а читають їх через `Balance.current()`.
+- Gradle-завдання `checkContent`. Зламаний контент зупиняє `build`, а список проблем видно в консолі.
+- Тести: 46 нових JUnit (разом 113, усі зелені) і 1 GameTest у справжньому сервері (`runGameTestServer`, пройшов).
+
+### Рішення
+1. **Контент читається суворо.** Невідоме поле, тип умови, ефекту чи кроку є помилкою, а не мовчазним пропуском. Так видно вигадані назви, від яких застерігає 4.5. Збереження стану, як і в М1, читається м'яко.
+2. **Значення enum у контенті пишуться малими літерами:** `"alley": "helped"`, `"phase": "evening"`, `"life": "jailed"`, `"evidence": "ticket"`. Так само записано інші назви в контенті (`trust_zlata`, типи). Файл стану лишається з великими літерами, як у прикладі 3.3.
+3. **`id` збігається з назвою файлу:** `dialogues/walk1.donkey.json` → `"id": "walk1.donkey"`. Розбіжність є помилкою. Підтеки не потрібні.
+4. **Назви NPC** беремо з назв файлів `npcs/*.json`. Сам формат NPC задасть М4, а поки досить `{}`. **Назви якорів** беремо з ключів `"anchors"` у `zones/*.json` (формат 4.1). Зони й далі читає `ZoneService` із М3, тут потрібні лише назви для перевірки посилань.
+5. **Поля, яких немає в прикладах TECH_SPEC.** Їх визначено так, щоб формат був найменшим. Нові поля додаються разом з оновленням цього списку:
+   - Умови: `flag {flag}`, `not {condition}`, `all {conditions}`, `any {conditions}`, `scale_min {scale, value}`, `scale_max {scale, value}`, `coins_min {value}`, `has_item {item, count=1}`, `phase {phase}`, `day_min {value}`, `npc_is {npc, life}`, `evidence {evidence}`, `alley {alley}`.
+   - Ефекти: `set_flag {flag, value=true}`, `add_scale {scale, value}`, `add_coins {value}`, `add_debt {value}`, `give_item {item, count=1}`, `take_item {item, count=1}`, `add_evidence {evidence}`, `grant_charter {}`, `start_quest {quest}`, `start_scene {scene}`, `apply_patch {patch}`, `end_phase {}`, `record_fact {fact}`, `set_npc {npc, life?, named?, anchor?}`, `play_sound {sound, volume=1, pitch=1}`.
+   - Кроки сцени: `spawn {npc, near, distance=0}`, `walk {npc, to, stop_at=0, timeout?, on_timeout?}`, `look {npc, at}`, `say {npc, text}`, `dialogue {id}`, `wait {seconds}`, `fade {to: black|clear, seconds}`, `camera {to, seconds=0}`, `sound {sound, at=player}`, `teleport {target, anchor}`, `branch {if, then, else?}`, `set_flag {flag, value=true}`, `effects {effects}`, `start_scene {scene}`, `stop {}`. Будь-який крок може мати `label` і `safe_point`. Ціль у `near`, `to`, `at` і `camera.to` — це `"player"`, NPC або якір.
+   - Діалог: у вузла є `speaker?`, `text?`, `look_at?`, `effects?` і рівно один вихід: `next`, `choices` або `end`. У варіанта є `text`, `if?` (без нього варіант видно завжди), `effects?` і рівно один із `next`/`end`.
+   - Завдання: `hint_after_seconds` і `can_decline` обов'язкові, як у прикладі 4.3. Поля цілі залежать від типу: `talk` npc; `reach` anchor; `collect` item, count?; `deliver` item, npc, count?; `carry` item, anchor, count?; `blueprint` blueprint, count?; `inspect` anchor; `defeat` entity, count?; `wait` без полів.
+6. **Що роблять умови й ефекти.**
+   - `scale_min` і `scale_max` включають межу. Терпіння Ганни поза родиною (-1) не задовольняє жодної межі.
+   - `set_flag` з `false` знімає прапорець і не вважається його встановленням.
+   - Монет і боргу не стає менше за нуль.
+   - `start_quest` не перезапускає завдання, яке вже є.
+   - `start_scene` ставить нову сцену з кроку 0. Саме так сцена переходить в іншу (`c1.knights` → `c1.ride`).
+   - `end_phase` (3.5) переводить ранок у вечір, а вечір у ніч. Уночі нічого не змінюється: ніч закінчує сон.
+   - `record_fact` записує факт один раз, із поточним днем.
+   - `set_npc` змінює лише вказані поля.
+   - `give_item` працює як ванільний `/give`: що не влізло, падає поруч. `take_item` працює як `/clear` і забирає стільки, скільки є. Тому спершу варто перевірити `has_item`.
+   - `play_sound` грає звук біля гравця, категорія `MASTER`.
+7. **checkContent — це JUnit-тест `CheckContentTest` плюс завдання Gradle `checkContent`, що запускає тести.** Перевірці потрібні реєстри предметів, сутностей і звуків. У ModDevGradle їх має лише один тестовий запуск, `test`: окреме завдання MDG не налаштовує. Тому `build` і `checkContent` зупиняються на тій самій перевірці, а в консолі видно повний список проблем.
+8. **Що перевіряє checkContent.** Усе з 4.5:
+   - вихід із вузла й посилання next;
+   - невідомі NPC, якорі, прапорці, предмети, сцени;
+   - ключі `uk_ua.json`;
+   - зміна шкали більша за 40;
+   - прапорець, який читається, але ніде не ставиться.
+
+   Також перевіряється досяжність із 9.4: недосяжний вузол чи крок, розмова без шляху до `end`. Окрім цього:
+   - невідомі мітки сцени й цикли в `after`;
+   - невідомі сутності й звуки, невідомі діалог і завдання;
+   - `id` не збігається з назвою файлу або в назві файлу недопустимі символи;
+   - NPC має таку саму назву, як якір, або зветься `player`.
+9. **Що поки не перевіряється.**
+   - Назви креслень (`blueprint`) і змін міста (`apply_patch`): їхніх списків ще немає, вони з'являться з `Blueprints` і `WorldPatches`.
+   - Переклади й звуки мода під час гри. Це ресурси клієнта, сервер їх не бачить. Їх перевіряє лише збірка.
+   - Переходи машини станів (3.4): їх задає код, а не контент.
+10. **Прапорці, які ставить код.** Їх перелічено в `ContentChecker.FLAGS_SET_BY_CODE`, зараз список порожній. Модуль, що ставить прапорець у Java, дописує його туди. `owner_flag` зон не вважається читанням: це формат М3, а `house.bought` поставить М17.
+11. **У `balance.json` лише числа, які вже читає код.** Наступні модулі додають свої числа разом із механіками. Деякі числа є будовою сюжету, а не балансом, тож лишаються в коді:
+    - межі шкал 0–100;
+    - три етапи майстерні;
+    - торгівля з розділу 4;
+    - пороги очок вироку;
+    - половина ціни за борг;
+    - шість розділів;
+    - межа 40 із 4.5.
+12. **`Balance.current()`** ставить завантажувач. Якщо після `/reload` новий `balance.json` зламано, лишається попередній. Стартові шкали теж узято з балансу, тому `Scales.INITIAL` замінено на `Scales.initial()`.
+13. **Під час гри зламаний файл пропускається.** Про нього пише лог ERROR `Story content: ...`, а решта контенту працює. Підсумок записує лог INFO `Story content loaded: ...`.
+14. **GameTest.** `ContentGameTests` перевіряє завантаження й ефекти на гравці. Структура `structure/test/empty.nbt` побайтово та сама, що в `module/M3` (blob `d2c3512`), тому злиття гілок не дасть конфлікту.
+15. **Назви, яких немає в TECH_SPEC:** `ContentCodecs`, `ContentSet`, `ContentChecker`, `Balance`, `ContentLoader`, `ContentGameTests` і записи всередині `Condition`, `Effect` і `Scene`. Нових пакетів немає.
+16. **`ПРАВИЛА_ДЛЯ_МОДЕЛЕЙ.md`.** За згодою автора виправлено два пункти: сценарій має пріоритет, крім Б1–Б27; коміт лише на прохання автора. Додано правило підписувати записи `[Claude]` або `[Astra]`.
+
+### Змінені файли
+- Нові: `core/content/*` (9 класів), `server/content/ContentLoader.java`, `server/content/ContentGameTests.java`, `data/vilna_hramota/structure/test/empty.nbt`.
+- Змінені:
+  - `core/event/StoryEvent.java`;
+  - `core/rules/*` (числа з `Balance`);
+  - `core/state/*` (методи `with...`, `Scales.initial()`, `StateCodecs.lazyField`);
+  - `server/story/StoryService.java`;
+  - `VilnaHramota.java` (додано лише реєстрацію `ContentLoader`);
+  - `data/vilna_hramota/story/balance.json`;
+  - `build.gradle` (шляхи для тестів, `testLogging`, завдання `checkContent`);
+  - `ПРАВИЛА_ДЛЯ_МОДЕЛЕЙ.md`.
+- Тести:
+  - нові `core/content/*Test`, `server/content/CheckContentTest`, `SpecExamplesTest`, допоміжні `TestBalance`, `Json`, `ContentFiles`;
+  - приклади 4.1–4.4 у `src/test/resources/fixtures`;
+  - у тестах М1 баланс ставиться з `balance.json`.
+
+### Що залишилося
+- Після злиття з М3 прогнати `checkContent`: тоді якорі з `zones/map.json` теж підуть у перевірку.
+- М4 задає формат `npcs/*.json`. М5–М7 користуються моделями `Dialogue`, `Scene`, `Quest` і методами `StoryService.test`/`applyEffects`.
+- Перевірки креслень і змін міста додати, коли з'являться їхні списки.

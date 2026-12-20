@@ -1,0 +1,12 @@
+{
+  "id": "c1.knights",
+  "start": "o1",
+  "nodes": {
+    "o1": { "speaker": "orest", "text": "test.c1.knights.o1", "next": "c1" },
+    "c1": { "choices": [
+      { "text": "test.c1.knights.surrender", "end": true,
+        "effects": [ { "type": "set_flag", "flag": "c1.surrendered" } ] },
+      { "text": "test.c1.knights.resist", "end": true }
+    ] }
+  }
+}

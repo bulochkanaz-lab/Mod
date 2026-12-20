@@ -1,0 +1,16 @@
+{
+  "id": "c1.knights",
+  "steps": [
+    { "do": "sound", "sound": "vilna_hramota:hunting_horn", "at": "player" },
+    { "do": "spawn", "npc": "orest", "near": "player", "distance": 24 },
+    { "do": "walk", "npc": "orest", "to": "player", "stop_at": 4, "timeout": 60, "on_timeout": "knocked_out" },
+    { "do": "dialogue", "id": "c1.knights", "safe_point": true },
+    { "do": "branch", "if": { "type": "flag", "flag": "c1.surrendered" }, "then": "ride", "else": "knocked_out" },
+    { "label": "ride", "do": "start_scene", "scene": "c1.ride" },
+    { "do": "stop" },
+    { "label": "knocked_out", "do": "fade", "to": "black", "seconds": 2 },
+    { "do": "set_flag", "flag": "c1.resisted" },
+    { "do": "teleport", "target": "player", "anchor": "dungeon.cell_1", "safe_point": true },
+    { "do": "fade", "to": "clear", "seconds": 2 }
+  ]
+}

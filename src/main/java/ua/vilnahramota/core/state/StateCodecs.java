@@ -13,6 +13,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.function.Supplier;
 
 /** Спільні кодеки й незмінні копії колекцій для записів стану. */
 final class StateCodecs {
@@ -26,6 +27,11 @@ final class StateCodecs {
      */
     static <A> MapCodec<A> field(Codec<A> codec, String name, A defaultValue) {
         return codec.optionalFieldOf(name).xmap(value -> value.orElse(defaultValue), Optional::of);
+    }
+
+    /** Те саме, але значення за замовчуванням береться в момент читання: так стартові числа йдуть із balance.json. */
+    static <A> MapCodec<A> lazyField(Codec<A> codec, String name, Supplier<A> defaultValue) {
+        return codec.optionalFieldOf(name).xmap(value -> value.orElseGet(defaultValue), Optional::of);
     }
 
     /** Enum записується своєю назвою, як "BARRACKS" у прикладі 3.3. */

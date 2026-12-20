@@ -4,7 +4,9 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.JsonOps;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import ua.vilnahramota.core.content.TestBalance;
 
 import java.util.List;
 import java.util.Map;
@@ -16,6 +18,11 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class StoryStateTest {
+    @BeforeAll
+    static void balance() {
+        TestBalance.install();
+    }
+
     /** Приклад збереження з TECH_SPEC 3.3: вечір 16-го дня, розслідування. */
     private static final String EXAMPLE_3_3 = """
             {

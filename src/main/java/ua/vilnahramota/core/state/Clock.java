@@ -18,4 +18,8 @@ public record Clock(int day, Phase phase, Map<String, Integer> deadlines) {
     public Clock {
         deadlines = StateCodecs.sortedMap(deadlines);
     }
+
+    public Clock withPhase(Phase value) {
+        return new Clock(day, value, deadlines);
+    }
 }

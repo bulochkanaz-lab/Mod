@@ -1,12 +1,19 @@
 package ua.vilnahramota.core.rules;
 
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import ua.vilnahramota.core.content.TestBalance;
 import ua.vilnahramota.core.state.Treasurer;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /** Вирок за очками (TECH_SPEC 6.5, таблиця «Вирок» сценарію). */
 class VerdictTest {
+    @BeforeAll
+    static void balance() {
+        TestBalance.install();
+    }
+
     @Test
     void scoreGivesVerdict() {
         assertEquals(Verdict.QUARRY, Verdict.of(0));
@@ -18,14 +25,14 @@ class VerdictTest {
 
     @Test
     void verdictSetsHannaPatienceAndRespect() {
-        assertEquals(100, Verdict.ACQUITTED_AND_ARREST.hannaPatience);
-        assertEquals(20, Verdict.ACQUITTED_AND_ARREST.respect);
-        assertEquals(80, Verdict.ACQUITTED.hannaPatience);
-        assertEquals(15, Verdict.ACQUITTED.respect);
-        assertEquals(60, Verdict.RELEASED.hannaPatience);
-        assertEquals(10, Verdict.RELEASED.respect);
-        assertEquals(40, Verdict.QUARRY.hannaPatience);
-        assertEquals(0, Verdict.QUARRY.respect);
+        assertEquals(100, Verdict.ACQUITTED_AND_ARREST.hannaPatience());
+        assertEquals(20, Verdict.ACQUITTED_AND_ARREST.respect());
+        assertEquals(80, Verdict.ACQUITTED.hannaPatience());
+        assertEquals(15, Verdict.ACQUITTED.respect());
+        assertEquals(60, Verdict.RELEASED.hannaPatience());
+        assertEquals(10, Verdict.RELEASED.respect());
+        assertEquals(40, Verdict.QUARRY.hannaPatience());
+        assertEquals(0, Verdict.QUARRY.respect());
     }
 
     @Test

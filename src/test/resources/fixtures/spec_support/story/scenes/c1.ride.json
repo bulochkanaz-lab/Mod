@@ -1,0 +1,6 @@
+{
+  "id": "c1.ride",
+  "steps": [
+    { "do": "stop" }
+  ]
+}

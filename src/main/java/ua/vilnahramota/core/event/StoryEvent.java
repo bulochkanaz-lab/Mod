@@ -5,14 +5,29 @@ import ua.vilnahramota.core.rules.ScaleRules;
 import ua.vilnahramota.core.rules.WorkshopRules;
 import ua.vilnahramota.core.state.Address;
 import ua.vilnahramota.core.state.Alley;
+import ua.vilnahramota.core.state.CaseFile;
+import ua.vilnahramota.core.state.Clock;
+import ua.vilnahramota.core.state.Evidence;
+import ua.vilnahramota.core.state.Fact;
 import ua.vilnahramota.core.state.Housing;
+import ua.vilnahramota.core.state.Life;
+import ua.vilnahramota.core.state.NpcState;
+import ua.vilnahramota.core.state.Phase;
 import ua.vilnahramota.core.state.Progress;
+import ua.vilnahramota.core.state.QuestState;
 import ua.vilnahramota.core.state.Scale;
 import ua.vilnahramota.core.state.Scales;
 import ua.vilnahramota.core.state.StoryState;
 import ua.vilnahramota.core.state.Workshop;
 
+import java.util.ArrayList;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.TreeSet;
 
 /**
@@ -122,8 +137,150 @@ public sealed interface StoryEvent {
             if (!WorkshopRules.canAdvance(workshop.stage())) {
                 return state;
             }
-            Scales scales = ScaleRules.add(state.scales(), Scale.ANGER_BARON, WorkshopRules.ANGER_PER_STAGE);
+            Scales scales = ScaleRules.add(state.scales(), Scale.ANGER_BARON, WorkshopRules.angerPerStage());
             return state.withWorkshop(workshop.withStage(workshop.stage() + 1)).withScales(scales);
+        }
+    }
+
+    /**
+     * Ефект add_debt (TECH_SPEC 4.2): борг змінюється на delta й не стає меншим за нуль.
+     * Штрафи, що спершу списують монети, рахує Economy.charge (6.2).
+     */
+    record AddDebt(int delta) implements StoryEvent {
+        @Override
+        public StoryState applyTo(StoryState state) {
+            long debt = (long) state.purse().debt() + delta;
+            return state.withPurse(state.purse().withDebt((int) Math.max(0, Math.min(Integer.MAX_VALUE, debt))));
+        }
+    }
+
+    /** Знайдено доказ у справі Тимоша. Ефект add_evidence (TECH_SPEC 4.2, 6.4). */
+    record AddEvidence(Evidence evidence) implements StoryEvent {
+        public AddEvidence {
+            Objects.requireNonNull(evidence);
+        }
+
+        @Override
+        public StoryState applyTo(StoryState state) {
+            CaseFile caseFile = state.caseFile();
+            if (caseFile.evidence().contains(evidence)) {
+                return state;
+            }
+            Set<Evidence> evidence = EnumSet.of(this.evidence);
+            evidence.addAll(caseFile.evidence());
+            return state.withCaseFile(caseFile.withEvidence(evidence));
+        }
+    }
+
+    /** Завдання стає активним. Уже розпочате чи виконане не змінюється. Ефект start_quest (TECH_SPEC 4.2). */
+    record StartQuest(String quest) implements StoryEvent {
+        public StartQuest {
+            requireName(quest, "Quest");
+        }
+
+        @Override
+        public StoryState applyTo(StoryState state) {
+            Progress progress = state.progress();
+            if (progress.quests().containsKey(quest)) {
+                return state;
+            }
+            Map<String, QuestState> quests = new TreeMap<>(progress.quests());
+            quests.put(quest, QuestState.STARTED);
+            return state.withProgress(progress.withQuests(quests));
+        }
+    }
+
+    /**
+     * Сцена стає активною з першого кроку. Її відтворює SceneRunner (М6), а після виходу з гри
+     * продовжує з progress.scene_step (TECH_SPEC 4.4, Б25). Ефект start_scene (4.2).
+     */
+    record StartScene(String scene) implements StoryEvent {
+        public StartScene {
+            requireName(scene, "Scene");
+        }
+
+        @Override
+        public StoryState applyTo(StoryState state) {
+            return state.withProgress(state.progress().withScene(scene, 0));
+        }
+    }
+
+    /**
+     * Зміна в місті записується в стан. Блоки ставить WorldPatches один раз на кожну назву (TECH_SPEC 8).
+     * Ефект apply_patch (4.2).
+     */
+    record ApplyPatch(String patch) implements StoryEvent {
+        public ApplyPatch {
+            requireName(patch, "Patch");
+        }
+
+        @Override
+        public StoryState applyTo(StoryState state) {
+            if (state.patches().contains(patch)) {
+                return state;
+            }
+            Set<String> patches = new TreeSet<>(state.patches());
+            patches.add(patch);
+            return state.withPatches(patches);
+        }
+    }
+
+    /**
+     * Дія на пів дня завершує фазу (TECH_SPEC 3.5): ранок → вечір → ніч. Ніч закінчує лише сон,
+     * тому вночі ефект нічого не змінює. Ефект end_phase (4.2).
+     */
+    record EndPhase() implements StoryEvent {
+        @Override
+        public StoryState applyTo(StoryState state) {
+            Clock clock = state.clock();
+            Phase next = switch (clock.phase()) {
+                case MORNING -> Phase.EVENING;
+                case EVENING, NIGHT -> Phase.NIGHT;
+            };
+            return next == clock.phase() ? state : state.withClock(clock.withPhase(next));
+        }
+    }
+
+    /** Герой дізнався факт сьогодні. Повторно той самий факт не записується. Ефект record_fact (TECH_SPEC 4.2). */
+    record RecordFact(String fact) implements StoryEvent {
+        public RecordFact {
+            requireName(fact, "Fact");
+        }
+
+        @Override
+        public StoryState applyTo(StoryState state) {
+            if (state.facts().stream().anyMatch(known -> known.id().equals(fact))) {
+                return state;
+            }
+            List<Fact> facts = new ArrayList<>(state.facts());
+            facts.add(new Fact(fact, state.clock().day()));
+            return state.withFacts(facts);
+        }
+    }
+
+    /**
+     * Змінює те, що історія пам'ятає про NPC (TECH_SPEC 3.2): стан, ім'я над головою, якір.
+     * Порожнє поле лишає старе значення. Ефект set_npc (4.2).
+     */
+    record SetNpc(String npc, Optional<Life> life, Optional<Boolean> named, Optional<String> anchor) implements StoryEvent {
+        public SetNpc {
+            requireName(npc, "NPC");
+            Objects.requireNonNull(life);
+            Objects.requireNonNull(named);
+            Objects.requireNonNull(anchor);
+        }
+
+        @Override
+        public StoryState applyTo(StoryState state) {
+            NpcState current = state.npc(npc);
+            NpcState next = new NpcState(life.orElse(current.life()), named.orElse(current.named()),
+                    anchor.orElse(current.anchor()), current.memory());
+            if (next.equals(current) && state.npcs().containsKey(npc)) {
+                return state;
+            }
+            Map<String, NpcState> npcs = new TreeMap<>(state.npcs());
+            npcs.put(npc, next);
+            return state.withNpcs(npcs);
         }
     }
 
@@ -147,5 +304,9 @@ public sealed interface StoryEvent {
         public StoryState applyTo(StoryState state) {
             return StoryState.initial();
         }
+    }
+
+    private static void requireName(String name, String what) {
+        if (name == null || name.isBlank()) throw new IllegalArgumentException(what + " name is empty");
     }
 }

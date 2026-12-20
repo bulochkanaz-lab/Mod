@@ -1,6 +1,8 @@
 package ua.vilnahramota.core.rules;
 
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import ua.vilnahramota.core.content.TestBalance;
 import ua.vilnahramota.core.event.StoryEvent;
 import ua.vilnahramota.core.rules.AddressRules.Outcome;
 import ua.vilnahramota.core.state.Address;
@@ -19,6 +21,11 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class AddressRulesTest {
+    @BeforeAll
+    static void balance() {
+        TestBalance.install();
+    }
+
     @Test
     void withAddressEveryMorningIsOk() {
         for (Address address : Address.values()) {

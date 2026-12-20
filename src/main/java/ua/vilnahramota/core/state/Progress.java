@@ -50,4 +50,12 @@ public record Progress(String node, int chapter, Map<String, QuestState> quests,
     public Progress withNode(String newNode, int newChapter) {
         return new Progress(newNode, newChapter, quests, scene, sceneStep, ending, heroName);
     }
+
+    public Progress withQuests(Map<String, QuestState> newQuests) {
+        return new Progress(node, chapter, newQuests, scene, sceneStep, ending, heroName);
+    }
+
+    public Progress withScene(String newScene, int newSceneStep) {
+        return new Progress(node, chapter, quests, newScene, newSceneStep, ending, heroName);
+    }
 }

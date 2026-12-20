@@ -27,4 +27,8 @@ public record CaseFile(Alley alley, Set<Evidence> evidence, int slotsUsed, Costu
     public CaseFile withAlley(Alley value) {
         return new CaseFile(value, evidence, slotsUsed, costume, mistakes, score, treasurer);
     }
+
+    public CaseFile withEvidence(Set<Evidence> value) {
+        return new CaseFile(alley, value, slotsUsed, costume, mistakes, score, treasurer);
+    }
 }

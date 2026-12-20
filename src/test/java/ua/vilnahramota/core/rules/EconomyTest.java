@@ -1,6 +1,8 @@
 package ua.vilnahramota.core.rules;
 
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import ua.vilnahramota.core.content.TestBalance;
 import ua.vilnahramota.core.rules.Economy.Good;
 import ua.vilnahramota.core.state.Purse;
 
@@ -11,6 +13,11 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class EconomyTest {
+    @BeforeAll
+    static void balance() {
+        TestBalance.install();
+    }
+
     /** Таблиця падіння цін із TECH_SPEC 6.6, дні розділу 5 від 0 до 6. */
     private static final Map<Good, int[]> TABLE_6_6 = Map.of(
             Good.IRON, new int[]{24, 21, 18, 16, 13, 10, 8},
@@ -30,15 +37,15 @@ class EconomyTest {
     @Test
     void afterSixDaysPricesHoldAtFloor() {
         for (Good good : Good.values()) {
-            assertEquals(good.floor, Economy.price(good, 7, 0));
-            assertEquals(good.floor, Economy.price(good, 30, 0));
+            assertEquals(good.floor(), Economy.price(good, 7, 0));
+            assertEquals(good.floor(), Economy.price(good, 30, 0));
         }
     }
 
     @Test
     void beforeChapterFivePricesAreStart() {
         for (Good good : Good.values()) {
-            assertEquals(good.start, Economy.price(good, -1, 0));
+            assertEquals(good.start(), Economy.price(good, -1, 0));
         }
     }
 
@@ -72,14 +79,14 @@ class EconomyTest {
 
     @Test
     void unpaidPartGoesToDebt() {
-        assertEquals(new Purse(0, 15), Economy.charge(new Purse(5, 0), AddressRules.FINE));
-        assertEquals(new Purse(10, 10), Economy.charge(new Purse(30, 10), AddressRules.FINE));
+        assertEquals(new Purse(0, 15), Economy.charge(new Purse(5, 0), AddressRules.fine()));
+        assertEquals(new Purse(10, 10), Economy.charge(new Purse(30, 10), AddressRules.fine()));
     }
 
     private static int bestDailyIncome(int day) {
         int sum = 0;
         for (Good good : Good.values()) {
-            sum += Economy.BATCHES_PER_DAY * Economy.price(good, day, 0);
+            sum += Economy.batchesPerDay() * Economy.price(good, day, 0);
         }
         return sum;
     }

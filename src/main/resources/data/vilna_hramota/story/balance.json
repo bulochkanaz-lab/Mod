@@ -1,1 +1,25 @@
-{}
+{
+  "start": { "trust_zlata": 20, "respect_city": 0, "anger_baron": 0 },
+  "address": { "fine": 20 },
+  "hanna": { "morning_loss": 8, "daily_gain_limit": 3, "action_gain": 1 },
+  "verdicts": {
+    "quarry":               { "hanna_patience": 40,  "respect": 0 },
+    "released":             { "hanna_patience": 60,  "respect": 10 },
+    "acquitted":            { "hanna_patience": 80,  "respect": 15 },
+    "acquitted_and_arrest": { "hanna_patience": 100, "respect": 20 }
+  },
+  "trade": {
+    "batches_per_day": 2,
+    "fall_days": 6,
+    "debt_limit": 50,
+    "goods": {
+      "iron":  { "batch": 8,  "start": 24, "floor": 8 },
+      "bread": { "batch": 16, "start": 16, "floor": 5 },
+      "wool":  { "batch": 8,  "start": 12, "floor": 4 },
+      "dye":   { "batch": 8,  "start": 8,  "floor": 3 }
+    }
+  },
+  "workshop": { "anger_per_stage": 30 },
+  "election": { "old_voters_per_side": 30, "empty_chest": 60, "paper": 0.05, "parchment": 0.2 },
+  "ending": { "respect": 70, "trust": 60, "donkey_meetings": 6 }
+}

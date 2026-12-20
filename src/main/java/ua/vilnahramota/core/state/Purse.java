@@ -15,4 +15,8 @@ public record Purse(int coins, int debt) {
     public Purse withCoins(int value) {
         return new Purse(value, debt);
     }
+
+    public Purse withDebt(int value) {
+        return new Purse(coins, value);
+    }
 }

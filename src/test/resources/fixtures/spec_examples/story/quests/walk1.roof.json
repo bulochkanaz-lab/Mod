@@ -1,0 +1,18 @@
+{
+  "id": "walk1.roof",
+  "title": "quest.walk1.roof.title",
+  "chapter": 2,
+  "objectives": [
+    { "id": "talk", "type": "talk", "npc": "dokiia", "text": "quest.walk1.roof.talk" },
+    { "id": "slabs", "type": "blueprint", "blueprint": "dokiia_roof", "count": 6,
+      "text": "quest.walk1.roof.slabs", "after": ["talk"] }
+  ],
+  "hint_after_seconds": 120,
+  "can_decline": true,
+  "on_complete": [
+    { "type": "add_scale", "scale": "trust_zlata", "value": 5 },
+    { "type": "add_scale", "scale": "respect_city", "value": 5 },
+    { "type": "add_coins", "value": 10 },
+    { "type": "apply_patch", "patch": "dokiia_roof_fixed" }
+  ]
+}
