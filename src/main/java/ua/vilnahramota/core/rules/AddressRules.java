@@ -14,6 +14,12 @@ public final class AddressRules {
     /** Прапорець купленої хати, той самий, що owner_flag ділянки в zones (TECH_SPEC 4.1). */
     public static final String HOUSE_BOUGHT_FLAG = "house.bought";
 
+    /**
+     * Герой з'їхав від родини Тимоша: сам чи Ганна виселила. Назад його не приймуть, бо «в нас одна кімната»
+     * (сценарій, розділ 4). Ставить StoryEvent.SetAddress. Рішення автора, DECISIONS.md 2026-12-21.
+     */
+    public static final String FAMILY_LEFT_FLAG = "family.left";
+
     private AddressRules() {
     }
 
@@ -40,15 +46,16 @@ public final class AddressRules {
     /**
      * Чи можна записати героя за цією адресою.
      * До грамоти він спить у бараку графа (TECH_SPEC 3.4, c4.charter). Вільний містянин із грамотою живе
-     * в родині Тимоша, якщо в провулку герой допоміг Лесеві, у монастирі, який приймає завжди (Б5),
-     * або у власній хаті, якщо її куплено.
+     * в родині Тимоша, якщо в провулку герой допоміг Лесеві й ще не з'їжджав від неї, у монастирі,
+     * який приймає завжди (Б5), або у власній хаті, якщо її куплено.
      */
     public static boolean canMoveTo(StoryState state, Address target) {
         Housing housing = state.housing();
         return switch (target) {
             case NONE -> true;
             case BARRACKS -> !housing.charter();
-            case FAMILY -> housing.charter() && state.caseFile().alley() == Alley.HELPED;
+            case FAMILY -> housing.charter() && state.caseFile().alley() == Alley.HELPED
+                    && !state.hasFlag(FAMILY_LEFT_FLAG);
             case MONASTERY -> housing.charter();
             case OWN_HOUSE -> housing.charter() && state.hasFlag(HOUSE_BOUGHT_FLAG);
         };

@@ -14,6 +14,7 @@ import ua.vilnahramota.core.state.StoryState;
 import ua.vilnahramota.network.JournalAction;
 import ua.vilnahramota.network.StorySnapshot;
 import ua.vilnahramota.network.ToastCue;
+import ua.vilnahramota.server.world.ZoneService;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -94,12 +95,24 @@ public final class StorySync {
      * і NeoForge кидає виняток на спробу надіслати їм пакет.
      */
     private static void deliver(ServerPlayer player, CustomPacketPayload payload) {
+        // Звичайні світи мод не чіпає (TECH_SPEC 2.7): без знімка клієнт не малює HUD і не відкриває журнал.
+        if (!inStoryWorld(player)) {
+            return;
+        }
         if (player.connection != null && player.connection.hasChannel(payload)) {
             PacketDistributor.sendToPlayer(player, payload);
         }
     }
 
+    private static boolean inStoryWorld(ServerPlayer player) {
+        return ZoneService.isStoryWorld(player.server.overworld());
+    }
+
     private static void send(ServerPlayer player) {
+        // Поки світ без позначки, знімок не запам'ятовуємо: після /vg greybox він піде одразу.
+        if (!inStoryWorld(player)) {
+            return;
+        }
         StorySnapshot snapshot = snapshot(player);
         if (!snapshot.equals(SENT.get(player.getUUID()))) {
             SENT.put(player.getUUID(), snapshot);

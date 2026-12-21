@@ -100,17 +100,26 @@ public sealed interface StoryEvent {
         }
     }
 
-    /** Вільна грамота «Ніхто, вільний» (сценарій, розділ 4). Ефект grant_charter (TECH_SPEC 4.2). */
+    /**
+     * Вільна грамота «Ніхто, вільний» (сценарій, розділ 4). Ефект grant_charter (TECH_SPEC 4.2).
+     * Барак графа був місцем раба. Вільний містянин мусить знайти адресу сам, тож барак із книги викреслено
+     * і з наступного ранку діє закон прописки (TECH_SPEC 6.2).
+     */
     record GrantCharter() implements StoryEvent {
         @Override
         public StoryState applyTo(StoryState state) {
-            return state.withHousing(state.housing().withCharter());
+            Housing housing = state.housing().withCharter();
+            if (housing.address() == Address.BARRACKS) {
+                housing = housing.withAddress(Address.NONE, 0);
+            }
+            return state.withHousing(housing);
         }
     }
 
     /**
      * Нова адреса в книзі. Із нею лічильник ранків без адреси обнуляється.
-     * У родині Тимоша терпіння Ганни стартує за вироком, а після виїзду знову стає NO_PATIENCE.
+     * У родині Тимоша терпіння Ганни стартує за вироком, а після виїзду знову стає NO_PATIENCE
+     * і ставиться прапорець AddressRules.FAMILY_LEFT_FLAG: назад родина не приймає.
      */
     record SetAddress(Address address) implements StoryEvent {
         @Override
@@ -124,6 +133,9 @@ public sealed interface StoryEvent {
                 scales = scales.with(Scale.PATIENCE_HANNA, AddressRules.familyStartPatience(state.caseFile()));
             } else if (housing.address() == Address.FAMILY) {
                 scales = scales.with(Scale.PATIENCE_HANNA, Scales.NO_PATIENCE);
+                Set<String> flags = new TreeSet<>(state.flags());
+                flags.add(AddressRules.FAMILY_LEFT_FLAG);
+                state = state.withFlags(flags);
             }
             int daysWithout = address == Address.NONE ? housing.daysWithout() : 0;
             return state.withHousing(housing.withAddress(address, daysWithout)).withScales(scales);

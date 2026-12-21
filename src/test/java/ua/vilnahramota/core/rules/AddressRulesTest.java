@@ -85,6 +85,29 @@ class AddressRulesTest {
     }
 
     @Test
+    void familyDoesNotTakeTheHeroBack() {
+        StoryState inFamily = new StoryEvent.SetAddress(Address.FAMILY).applyTo(withCharter(Alley.HELPED));
+        StoryState movedOut = new StoryEvent.SetAddress(Address.MONASTERY).applyTo(inFamily);
+        StoryState evicted = new StoryEvent.SetAddress(Address.NONE).applyTo(inFamily);
+
+        assertFalse(inFamily.hasFlag(AddressRules.FAMILY_LEFT_FLAG));
+        assertFalse(AddressRules.canMoveTo(movedOut, Address.FAMILY));
+        assertFalse(AddressRules.canMoveTo(evicted, Address.FAMILY));
+        assertTrue(AddressRules.canMoveTo(evicted, Address.MONASTERY));
+    }
+
+    @Test
+    void charterStartsTheAddressLawFromTheBarracks() {
+        StoryState slave = new StoryEvent.SetAddress(Address.BARRACKS).applyTo(StoryState.initial());
+        StoryState free = new StoryEvent.GrantCharter().applyTo(slave);
+
+        assertEquals(Address.BARRACKS, slave.housing().address());
+        assertEquals(Address.NONE, free.housing().address());
+        int firstMorning = AddressRules.daysWithoutAfterMorning(free.housing().address(), free.housing().daysWithout());
+        assertEquals(Outcome.WARNING, AddressRules.morning(free.housing().address(), firstMorning));
+    }
+
+    @Test
     void monasteryAlwaysAcceptsAFreeCitizen() {
         assertTrue(AddressRules.canMoveTo(withCharter(Alley.HELPED), Address.MONASTERY));
         assertTrue(AddressRules.canMoveTo(withCharter(Alley.REFUSED), Address.MONASTERY));
