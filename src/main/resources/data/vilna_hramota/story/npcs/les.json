@@ -1,0 +1,8 @@
+{
+  "kind": "human",
+  "morning": "market.walk_end",
+  "evening": "family.les",
+  "night": "family.les",
+  "named": false,
+  "child": true
+}

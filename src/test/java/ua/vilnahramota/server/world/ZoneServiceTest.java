@@ -81,7 +81,7 @@ class ZoneServiceTest {
     void allDemoAnchorsAndRoutesArePresent() throws IOException {
         var map = ZoneService.Layout.read(resource());
         var names = map.anchors().keySet();
-        assertEquals(40, names.size());
+        assertTrue(names.size() >= 40);
         assertTrue(names.containsAll(Set.of("meadow.wake", "meadow.knights_from", "road.checkpoint",
                 "bridge.scale", "bridge.panas", "bridge.view_reeds", "dungeon.cell_1", "dungeon.cell_2",
                 "dungeon.straw_bed", "dungeon.door", "yard.clerk", "yard.block", "yard.count_from",

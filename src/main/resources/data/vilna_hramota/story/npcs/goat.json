@@ -1,0 +1,8 @@
+{
+  "kind": "goat",
+  "morning": "mill.goat",
+  "evening": "mill.goat",
+  "night": "mill.goat",
+  "named": false,
+  "child": false
+}

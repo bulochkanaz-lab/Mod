@@ -1,0 +1,232 @@
+package ua.vilnahramota.server.npc;
+
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.animal.Chicken;
+import net.minecraft.world.entity.animal.goat.Goat;
+import net.minecraft.world.entity.animal.horse.AbstractChestedHorse;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.common.world.chunk.RegisterTicketControllersEvent;
+import net.neoforged.neoforge.common.world.chunk.TicketController;
+import net.neoforged.neoforge.event.AddReloadListenerEvent;
+import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
+import net.neoforged.neoforge.event.level.LevelEvent;
+import net.neoforged.neoforge.event.tick.LevelTickEvent;
+import net.neoforged.neoforge.registries.DeferredRegister;
+import ua.vilnahramota.VilnaHramota;
+import ua.vilnahramota.core.state.Life;
+import ua.vilnahramota.core.state.Phase;
+import ua.vilnahramota.core.state.StoryState;
+import ua.vilnahramota.server.story.StoryService;
+import ua.vilnahramota.server.world.Anchor;
+import ua.vilnahramota.server.world.ZoneService;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.function.Supplier;
+
+public final class NpcDirector {
+    private static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(Registries.ENTITY_TYPE, VilnaHramota.MOD_ID);
+    public static final Supplier<EntityType<StoryNpc>> HUMAN = register("story_npc", StoryNpc::new, EntityType.PLAYER);
+    public static final Supplier<EntityType<StoryNpc.StoryDonkey>> DONKEY = register("podatok", StoryNpc.StoryDonkey::new, EntityType.DONKEY);
+    public static final Supplier<EntityType<StoryNpc.StoryChicken>> CHICKEN = register("hen", StoryNpc.StoryChicken::new, EntityType.CHICKEN);
+    public static final Supplier<EntityType<StoryNpc.StoryGoat>> GOAT = register("goat", StoryNpc.StoryGoat::new, EntityType.GOAT);
+    static final Map<String, Supplier<? extends EntityType<? extends Mob>>> TYPES =
+            Map.of("human", HUMAN, "donkey", DONKEY, "chicken", CHICKEN, "goat", GOAT);
+    private static final TicketController TICKETS = new TicketController(ResourceLocation.fromNamespaceAndPath(VilnaHramota.MOD_ID, "scene"));
+    private static final Map<String, Actor> actors = new HashMap<>();
+
+    private static <T extends Mob> Supplier<EntityType<T>> register(String name, EntityType.EntityFactory<T> factory, EntityType<?> model) {
+        return ENTITIES.register(name, id -> EntityType.Builder.of(factory, MobCategory.MISC)
+                .sized(model.getWidth(), model.getHeight()).noSave().noSummon().build(id.toString()));
+    }
+
+    public static void register(IEventBus bus) {
+        ENTITIES.register(bus);
+        bus.addListener((EntityAttributeCreationEvent e) -> {
+            e.put(HUMAN.get(), Mob.createMobAttributes().add(Attributes.MOVEMENT_SPEED, 0.25)
+                    .add(Attributes.FOLLOW_RANGE, 24).build());
+            e.put(DONKEY.get(), AbstractChestedHorse.createBaseChestedHorseAttributes().build());
+            e.put(CHICKEN.get(), Chicken.createAttributes().build());
+            e.put(GOAT.get(), Goat.createAttributes().build());
+        });
+        bus.addListener((RegisterTicketControllersEvent e) -> e.register(TICKETS));
+        NeoForge.EVENT_BUS.addListener((AddReloadListenerEvent e) -> e.addListener(new Schedule.Loader()));
+        NeoForge.EVENT_BUS.register(NpcDirector.class);
+    }
+
+    @SubscribeEvent
+    public static void tick(LevelTickEvent.Post event) {
+        if (!(event.getLevel() instanceof ServerLevel level) || !ZoneService.isStoryWorld(level)
+                || level.getGameTime() % 10 != 0) return;
+        var state = StoryService.getState(level);
+        Phase phase = state.clock().phase();
+        if (state.progress().chapter() == 1) {
+            long time = level.getDayTime() % 24000;
+            phase = time < 12000 ? Phase.MORNING : time < 13000 ? Phase.EVENING : Phase.NIGHT;
+        }
+        update(level, state, phase);
+    }
+
+    static void update(ServerLevel level, StoryState state, Phase phase) {
+        actors.entrySet().removeIf(entry -> {
+            Actor actor = entry.getValue();
+            if (actor.ticket != null) {
+                if (!actor.mob.isRemoved()) return false;
+                actor.force(level, false);
+                return true;
+            }
+            var rule = Schedule.all.get(entry.getKey());
+            if (rule == null || actor.mob.isRemoved() || actor.mob.getType() != TYPES.get(rule.kind()).get()) {
+                actor.mob.discard();
+                return true;
+            }
+            return false;
+        });
+        Schedule.all.forEach((id, rule) -> {
+            var actor = actors.get(id);
+            if (actor != null && actor.ticket != null) return;
+            var saved = state.npcs().get(id);
+            var life = saved == null ? Life.ACTIVE : saved.life();
+            String destination = saved != null && !saved.anchor().isBlank() ? saved.anchor() : switch (life) {
+                case JAILED -> "dungeon.cell_2";
+                case SEIZED -> "yard.block";
+                default -> rule.target(phase);
+            };
+            var anchor = ZoneService.anchor(destination);
+            if (life == Life.DEAD || life == Life.AWAY || anchor == null
+                    || (!near(level, anchor.pos()) && (actor == null || !near(level, actor.mob.position())))) {
+                if (actor != null) actors.remove(id).mob.discard();
+                return;
+            }
+            if (actor == null) actor = create(level, id, rule, anchor);
+            if (actor == null) return;
+            if (actor.mob instanceof StoryNpc human) {
+                boolean family = (id.equals("les") || id.equals("sonia")) && named(state, "hanna");
+                human.identify(id, rule.named() || named(state, id) || family, rule.child());
+            }
+            actor.walk(level, anchor);
+        });
+    }
+
+    private static boolean near(ServerLevel level, Vec3 pos) {
+        return level.players().stream().anyMatch(p -> p.distanceToSqr(pos) <= 64 * 64);
+    }
+
+    private static boolean named(StoryState state, String id) {
+        var saved = state.npcs().get(id);
+        return (saved != null && saved.named()) || state.flags().contains("npc." + id + ".named");
+    }
+
+    public static Mob find(String id) {
+        Actor actor = actors.get(id);
+        return actor == null || actor.mob.isRemoved() ? null : actor.mob;
+    }
+
+    private static Actor create(ServerLevel level, String id, Schedule rule, Anchor anchor) {
+        Mob mob = TYPES.get(rule.kind()).get().create(level);
+        if (mob == null) return null;
+        mob.moveTo(anchor.pos().x, anchor.pos().y, anchor.pos().z, anchor.yaw(), 0);
+        mob.setPersistenceRequired();
+        mob.setCustomName(Component.translatable("npc." + id + ".role"));
+        if (mob instanceof StoryNpc human) human.identify(id, rule.named(), rule.child());
+        if (!level.addFreshEntity(mob)) return null;
+        var actor = new Actor(mob);
+        actors.put(id, actor);
+        return actor;
+    }
+
+    /** М6 бере персонажа під керування сцени й повертає його через release. */
+    public static Mob claim(ServerLevel level, String id, String at) {
+        if (!ZoneService.isStoryWorld(level)) return null;
+        var rule = Schedule.all.get(id);
+        var anchor = ZoneService.anchor(at);
+        if (rule == null || anchor == null) return null;
+        var actor = actors.get(id);
+        if (actor != null && actor.mob.isRemoved()) {
+            release(level, id);
+            actors.remove(id);
+            actor = null;
+        }
+        if (actor == null) actor = create(level, id, rule, anchor);
+        if (actor == null) return null;
+        if (actor.ticket == null) {
+            actor.ticket = new ChunkPos(anchor.blockPos());
+            actor.force(level, true);
+            actor.mob.getNavigation().stop();
+            actor.mob.addTag(StoryNpc.IN_SCENE);
+        }
+        return actor.mob;
+    }
+
+    public static void release(ServerLevel level, String id) {
+        var actor = actors.get(id);
+        if (actor == null || actor.ticket == null) return;
+        actor.force(level, false);
+        actor.ticket = null;
+        actor.mob.removeTag(StoryNpc.IN_SCENE);
+    }
+
+    @SubscribeEvent
+    public static void unload(LevelEvent.Unload event) {
+        if (event.getLevel() instanceof ServerLevel level && level.dimension() == ServerLevel.OVERWORLD) {
+            actors.keySet().forEach(id -> release(level, id));
+            actors.clear();
+        }
+    }
+
+    private static final class Actor {
+        final Mob mob;
+        ChunkPos ticket;
+        Vec3 last;
+        Vec3 target;
+        long since;
+
+        Actor(Mob mob) {
+            this.mob = mob;
+            this.last = mob.position();
+        }
+
+        void force(ServerLevel level, boolean add) {
+            TICKETS.forceChunk(level, mob, ticket.x, ticket.z, add, true);
+        }
+
+        void walk(ServerLevel level, Anchor anchor) {
+            Vec3 goal = anchor.pos();
+            long now = level.getGameTime();
+            if (!goal.equals(target)) mob.getNavigation().stop();
+            if (!goal.equals(target) || last.distanceToSqr(mob.position()) > 0.25) {
+                target = goal;
+                last = mob.position();
+                since = now;
+            }
+            var nav = mob.getNavigation();
+            if (mob.distanceToSqr(goal) < 1) {
+                nav.stop();
+                since = now;
+                return;
+            }
+            boolean hidden = now - since >= 100 && level.players().stream()
+                    .noneMatch(p -> p.hasLineOfSight(mob) && p.getLookAngle().dot(mob.position().subtract(p.position())) > 0);
+            if (!near(level, mob.position()) || hidden || now - since >= 200) {
+                nav.stop();
+                mob.teleportTo(goal.x, goal.y, goal.z);
+                since = now;
+            } else if (nav.isDone()) {
+                Vec3 delta = goal.subtract(mob.position());
+                Vec3 step = delta.length() > 24 ? mob.position().add(delta.normalize().scale(24)) : goal;
+                nav.moveTo(step.x, step.y, step.z, 1);
+            }
+        }
+    }
+}

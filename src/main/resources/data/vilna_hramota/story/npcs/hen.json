@@ -1,0 +1,8 @@
+{
+  "kind": "chicken",
+  "morning": "count.hen_1",
+  "evening": "count.hen_2",
+  "night": "count.hen_3",
+  "named": false,
+  "child": false
+}

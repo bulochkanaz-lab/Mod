@@ -1,0 +1,8 @@
+{
+  "kind": "human",
+  "morning": "count.donkey",
+  "evening": "count.home",
+  "night": "count.home",
+  "named": true,
+  "child": true
+}

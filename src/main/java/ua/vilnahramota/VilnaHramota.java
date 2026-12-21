@@ -7,6 +7,7 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.common.NeoForge;
 import org.slf4j.Logger;
 import ua.vilnahramota.server.command.VgCommand;
+import ua.vilnahramota.server.npc.NpcDirector;
 import ua.vilnahramota.server.world.WorldCommands;
 import ua.vilnahramota.server.world.ZoneProtection;
 import ua.vilnahramota.server.world.ZoneService;
@@ -33,5 +34,6 @@ public final class VilnaHramota {
         NeoForge.EVENT_BUS.register(ZoneService.class);
         NeoForge.EVENT_BUS.addListener(WorldCommands::register);
         NeoForge.EVENT_BUS.register(ZoneProtection.class);
+        NpcDirector.register(modEventBus);
     }
 }
