@@ -15,6 +15,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
+import ua.vilnahramota.core.event.StoryEvent;
 import ua.vilnahramota.core.rules.ScaleRules;
 import ua.vilnahramota.core.state.Progress;
 import ua.vilnahramota.core.state.Scale;
@@ -24,6 +25,7 @@ import ua.vilnahramota.server.content.ContentLoader;
 import ua.vilnahramota.server.scene.SceneRunner;
 import ua.vilnahramota.server.world.ZoneService;
 import ua.vilnahramota.server.story.DialogueService;
+import ua.vilnahramota.server.story.QuestService;
 import ua.vilnahramota.server.story.StoryService;
 
 import java.util.ArrayList;
@@ -82,7 +84,76 @@ public final class VgCommand {
                         .then(Commands.argument("id", StringArgumentType.word())
                                 .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(
                                         ContentLoader.current().dialogues().keySet(), builder))
-                                .executes(VgCommand::startDialogue))));
+                                .executes(VgCommand::startDialogue)))
+                .then(Commands.literal("quest")
+                        .then(Commands.literal("start")
+                                .then(Commands.argument("id", StringArgumentType.word())
+                                        .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(
+                                                ContentLoader.current().quests().keySet(), builder))
+                                        .executes(VgCommand::startQuest)))
+                        .then(Commands.literal("progress")
+                                .then(Commands.argument("id", StringArgumentType.word())
+                                        .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(
+                                                ContentLoader.current().quests().keySet(), builder))
+                                        .then(Commands.argument("objective", StringArgumentType.word())
+                                                .executes(ctx -> questProgress(ctx, 1))
+                                                .then(Commands.argument("amount", IntegerArgumentType.integer(1))
+                                                        .executes(ctx -> questProgress(ctx, IntegerArgumentType.getInteger(ctx, "amount")))))))
+                        .then(Commands.literal("talk")
+                                .then(Commands.argument("npc", StringArgumentType.word())
+                                        .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(
+                                                ContentLoader.current().npcs(), builder))
+                                        .executes(VgCommand::questTalk)))
+                        .then(Commands.literal("decline")
+                                .then(Commands.argument("id", StringArgumentType.word())
+                                        .executes(VgCommand::questDecline)))));
+    }
+
+    /** М7: завдання для перевірки, поки їх не запускають прогулянки (М10). */
+    private static int startQuest(CommandContext<CommandSourceStack> ctx) {
+        String id = StringArgumentType.getString(ctx, "id");
+        if (!ContentLoader.current().quests().containsKey(id)) {
+            ctx.getSource().sendFailure(Component.translatable("vg.quest.unknown", id));
+            return 0;
+        }
+        StoryService.apply(ctx.getSource().getServer(), new StoryEvent.StartQuest(id));
+        ctx.getSource().sendSuccess(() -> Component.translatable("vg.quest.started", id), false);
+        return 1;
+    }
+
+    /** М7: прогрес цілі вручну (замість креслення чи іншої дії, яких ще немає). */
+    private static int questProgress(CommandContext<CommandSourceStack> ctx, int amount) throws CommandSyntaxException {
+        ServerPlayer player = ctx.getSource().getPlayerOrException();
+        String id = StringArgumentType.getString(ctx, "id");
+        String objective = StringArgumentType.getString(ctx, "objective");
+        if (!QuestService.progress(player, id, objective, amount)) {
+            ctx.getSource().sendFailure(Component.translatable("vg.quest.nothing", id, objective));
+            return 0;
+        }
+        ctx.getSource().sendSuccess(() -> Component.translatable("vg.quest.progress", id, objective), false);
+        return 1;
+    }
+
+    /** М7: те саме, що клік по NPC (QuestService.talkTo). */
+    private static int questTalk(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        ServerPlayer player = ctx.getSource().getPlayerOrException();
+        String npc = StringArgumentType.getString(ctx, "npc");
+        if (!QuestService.talkTo(player, npc)) {
+            ctx.getSource().sendFailure(Component.translatable("vg.quest.no_talk", npc));
+            return 0;
+        }
+        return 1;
+    }
+
+    private static int questDecline(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        ServerPlayer player = ctx.getSource().getPlayerOrException();
+        String id = StringArgumentType.getString(ctx, "id");
+        if (!QuestService.decline(player, id)) {
+            ctx.getSource().sendFailure(Component.translatable("vg.quest.no_decline", id));
+            return 0;
+        }
+        ctx.getSource().sendSuccess(() -> Component.translatable("vg.quest.declined", id), false);
+        return 1;
     }
 
     private static int startScene(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {

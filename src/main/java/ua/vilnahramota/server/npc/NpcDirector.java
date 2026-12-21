@@ -5,6 +5,9 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobCategory;
@@ -21,6 +24,7 @@ import net.neoforged.neoforge.common.world.chunk.RegisterTicketControllersEvent;
 import net.neoforged.neoforge.common.world.chunk.TicketController;
 import net.neoforged.neoforge.event.AddReloadListenerEvent;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -29,8 +33,10 @@ import ua.vilnahramota.core.state.Life;
 import ua.vilnahramota.core.state.Phase;
 import ua.vilnahramota.core.state.StoryState;
 import ua.vilnahramota.server.story.DialogueEvent;
+import ua.vilnahramota.server.story.QuestService;
 import ua.vilnahramota.server.story.StoryService;
 import ua.vilnahramota.server.world.Anchor;
+import ua.vilnahramota.server.world.Blueprints;
 import ua.vilnahramota.server.world.ZoneService;
 
 import java.util.HashMap;
@@ -107,15 +113,8 @@ public final class NpcDirector {
         Schedule.all.forEach((id, rule) -> {
             var actor = actors.get(id);
             if (actor != null && actor.ticket != null) return;
-            var saved = state.npcs().get(id);
-            var life = saved == null ? Life.ACTIVE : saved.life();
-            String destination = saved != null && !saved.anchor().isBlank() ? saved.anchor() : switch (life) {
-                case JAILED -> "dungeon.cell_2";
-                case SEIZED -> "yard.block";
-                default -> rule.target(phase);
-            };
-            var anchor = ZoneService.anchor(destination);
-            if (life == Life.DEAD || life == Life.AWAY || anchor == null
+            var anchor = destination(id, rule, state, phase);
+            if (anchor == null
                     || (!near(level, anchor.pos()) && (actor == null || !near(level, actor.mob.position())))) {
                 if (actor != null) actors.remove(id).mob.discard();
                 return;
@@ -127,6 +126,38 @@ public final class NpcDirector {
             }
             actor.walk(level, anchor);
         });
+    }
+
+    private static Anchor destination(String id, Schedule rule, StoryState state, Phase phase) {
+        var saved = state.npcs().get(id);
+        var life = saved == null ? Life.ACTIVE : saved.life();
+        if (life == Life.DEAD || life == Life.AWAY) return null;
+        if (saved != null && !saved.anchor().isBlank()) return ZoneService.anchor(saved.anchor());
+        return ZoneService.anchor(life == Life.JAILED ? "dungeon.cell_2"
+                : life == Life.SEIZED ? "yard.block" : rule.target(phase));
+    }
+
+    /** Далекого персонажа можна знайти за розкладом без завантаження його чанка. */
+    public static Anchor scheduled(ServerLevel level, String id) {
+        var rule = Schedule.all.get(id);
+        var state = StoryService.getState(level);
+        return rule == null ? null : destination(id, rule, state, phase(level, state));
+    }
+
+    @SubscribeEvent
+    public static void interact(PlayerInteractEvent.EntityInteract event) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || event.getHand() != InteractionHand.MAIN_HAND
+                || player.isSpectator() || !ZoneService.isStoryWorld(player.level())) return;
+        for (var entry : actors.entrySet()) {
+            if (entry.getValue().mob != event.getTarget()) continue;
+            var before = StoryService.getState(player).progress().quests();
+            if (QuestService.talkTo(player, entry.getKey())) {
+                Blueprints.afterTalk(player, entry.getKey(), before);
+                event.setCancellationResult(InteractionResult.CONSUME);
+                event.setCanceled(true);
+            }
+            return;
+        }
     }
 
     private static boolean near(ServerLevel level, Vec3 pos) {

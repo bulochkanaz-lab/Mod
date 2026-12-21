@@ -42,6 +42,10 @@ public final class ClientScene {
 
     private ClientScene() {}
 
+    public static boolean active() {
+        return current != null;
+    }
+
     public static void receive(SceneCue cue) {
         var mc = Minecraft.getInstance();
         if (cue.kind() == SceneCue.Kind.END) {

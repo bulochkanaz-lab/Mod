@@ -153,7 +153,11 @@ public final class ZoneService extends SimpleJsonResourceReloadListener {
         }
     }
 
-    record Layout(List<Zone> zones, Map<String, Anchor> anchors, Greybox greybox) {
+    static Blueprints.Plan blueprint(String name) {
+        return layout.blueprints().get(name);
+    }
+
+    record Layout(List<Zone> zones, Map<String, Anchor> anchors, Greybox greybox, Map<String, Blueprints.Plan> blueprints) {
         static Layout read(JsonObject data) {
             if (GsonHelper.getAsInt(data, "map_version") != 1) {
                 throw new IllegalArgumentException("Unsupported map_version");
@@ -170,7 +174,7 @@ public final class ZoneService extends SimpleJsonResourceReloadListener {
             // Підзона має перевагу над містом незалежно від порядку в JSON.
             zones.sort(Comparator.comparingLong(Zone::volume).thenComparing(Zone::id));
             var greybox = Greybox.read(GsonHelper.getAsJsonObject(data, "greybox"), zones, anchors);
-            return new Layout(List.copyOf(zones), anchors, greybox);
+            return new Layout(List.copyOf(zones), anchors, greybox, Blueprints.read(data, anchors));
         }
 
         @Nullable

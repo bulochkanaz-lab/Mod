@@ -59,6 +59,16 @@ public final class ContentLoader extends SimpleJsonResourceReloadListener {
         return current;
     }
 
+    /**
+     * Лише для GameTest: підставляє свій контент і повертає попередній, щоб тест поставив його назад.
+     * Гра контент так не змінює: лише через apply після /reload.
+     */
+    public static ContentSet replaceForTests(ContentSet content) {
+        ContentSet previous = current;
+        current = content;
+        return previous;
+    }
+
     @Override
     protected void apply(Map<ResourceLocation, JsonElement> files, ResourceManager manager, ProfilerFiller profiler) {
         Result result = read(files);

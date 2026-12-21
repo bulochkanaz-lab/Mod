@@ -267,6 +267,24 @@ class ContentCheckerTest {
     }
 
     @Test
+    void talkMayNameItsDialogueAndOnlyTalkOrDeliverMay() {
+        assertEquals(List.of(), new Content().quest(QUEST.replace(
+                "\"npc\": \"zlata\", \"text\": \"ok.talk\"", "\"npc\": \"zlata\", \"text\": \"ok.talk\", \"dialogue\": \"d\"")).check());
+
+        List<String> problems = new Content()
+                .quest(QUEST.replace("\"npc\": \"zlata\", \"text\": \"ok.talk\"",
+                        "\"npc\": \"zlata\", \"text\": \"ok.talk\", \"dialogue\": \"nope\""))
+                .quest("""
+                        { "id": "walk", "title": "ok.walk", "chapter": 2, "hint_after_seconds": 120, "can_decline": true,
+                          "objectives": [ { "id": "go", "type": "reach", "anchor": "market.dokiia", "dialogue": "d", "text": "ok.go" } ] }
+                        """)
+                .check();
+
+        assertProblem(problems, "завдання q, ціль talk: dialogue: невідомий діалог «nope»");
+        assertProblem(problems, "завдання walk, ціль go: тип reach не має поля dialogue");
+    }
+
+    @Test
     void missingBalanceIsAProblem() {
         assertProblem(new Content().noBalance().check(), "balance.json");
     }

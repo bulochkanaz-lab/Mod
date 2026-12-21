@@ -69,10 +69,10 @@ public final class ContentChecker {
 
     private static Map<ObjectiveType, Shape> shapes() {
         Map<ObjectiveType, Shape> shapes = new EnumMap<>(ObjectiveType.class);
-        shapes.put(ObjectiveType.TALK, Shape.of(Set.of("npc"), Set.of()));
+        shapes.put(ObjectiveType.TALK, Shape.of(Set.of("npc"), Set.of("dialogue")));
         shapes.put(ObjectiveType.REACH, Shape.of(Set.of("anchor"), Set.of()));
         shapes.put(ObjectiveType.COLLECT, Shape.of(Set.of("item"), Set.of("count")));
-        shapes.put(ObjectiveType.DELIVER, Shape.of(Set.of("item", "npc"), Set.of("count")));
+        shapes.put(ObjectiveType.DELIVER, Shape.of(Set.of("item", "npc"), Set.of("count", "dialogue")));
         shapes.put(ObjectiveType.CARRY, Shape.of(Set.of("item", "anchor"), Set.of("count")));
         shapes.put(ObjectiveType.BLUEPRINT, Shape.of(Set.of("blueprint"), Set.of("count")));
         shapes.put(ObjectiveType.INSPECT, Shape.of(Set.of("anchor"), Set.of()));
@@ -276,6 +276,7 @@ public final class ContentChecker {
             present.put("blueprint", objective.blueprint().isPresent());
             present.put("entity", objective.entity().isPresent());
             present.put("count", objective.count().isPresent());
+            present.put("dialogue", objective.dialogue().isPresent());
             Shape shape = SHAPES.get(objective.type());
             String type = ContentCodecs.lower(objective.type());
             present.forEach((field, isPresent) -> {
@@ -290,6 +291,11 @@ public final class ContentChecker {
             objective.npc().ifPresent(npc -> npc(at, "npc", npc));
             objective.anchor().ifPresent(anchor -> anchor(at, anchor));
             objective.item().ifPresent(item -> item(at, item));
+            objective.dialogue().ifPresent(dialogue -> {
+                if (!content.dialogues().containsKey(dialogue)) {
+                    problem(at, "dialogue: невідомий діалог «" + dialogue + "»");
+                }
+            });
             objective.entity().ifPresent(entity -> {
                 if (!known.entity().test(entity)) {
                     problem(at, "невідомий тип сутності «" + entity + "»");

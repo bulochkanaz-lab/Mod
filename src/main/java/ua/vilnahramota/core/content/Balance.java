@@ -13,7 +13,7 @@ import java.util.Objects;
  * Поточний баланс ставить завантажувач контенту (server/content), правила читають його через current().
  */
 public record Balance(Start start, AddressLaw address, Hanna hanna, Verdicts verdicts, Market trade,
-                      WorkshopLaw workshop, Ballot election, Endings ending) {
+                      WorkshopLaw workshop, Ballot election, Endings ending, Quests quests) {
 
     private static volatile Balance current;
 
@@ -134,6 +134,12 @@ public record Balance(Start start, AddressLaw address, Hanna hanna, Verdicts ver
         ).apply(i, Endings::new)));
     }
 
+    /** Завдання (TECH_SPEC 4.3): на скільки блоків треба підійти до якоря для цілей reach і carry. */
+    public record Quests(double reachRadius) {
+        public static final Codec<Quests> CODEC = ContentCodecs.object(
+                Codec.doubleRange(0, Double.MAX_VALUE).fieldOf("reach_radius").xmap(Quests::new, Quests::reachRadius));
+    }
+
     public static final Codec<Balance> CODEC = ContentCodecs.object(RecordCodecBuilder.mapCodec(i -> i.group(
             Start.CODEC.fieldOf("start").forGetter(Balance::start),
             AddressLaw.CODEC.fieldOf("address").forGetter(Balance::address),
@@ -142,6 +148,7 @@ public record Balance(Start start, AddressLaw address, Hanna hanna, Verdicts ver
             Market.CODEC.fieldOf("trade").forGetter(Balance::trade),
             WorkshopLaw.CODEC.fieldOf("workshop").forGetter(Balance::workshop),
             Ballot.CODEC.fieldOf("election").forGetter(Balance::election),
-            Endings.CODEC.fieldOf("ending").forGetter(Balance::ending)
+            Endings.CODEC.fieldOf("ending").forGetter(Balance::ending),
+            Quests.CODEC.fieldOf("quests").forGetter(Balance::quests)
     ).apply(i, Balance::new)));
 }

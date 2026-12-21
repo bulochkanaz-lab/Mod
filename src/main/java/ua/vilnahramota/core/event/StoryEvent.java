@@ -191,6 +191,25 @@ public sealed interface StoryEvent {
         }
     }
 
+    /** Новий стан завдання. Його обчислює QuestRules, а записує QuestService (М7). */
+    record SetQuest(String quest, QuestState questState) implements StoryEvent {
+        public SetQuest {
+            requireName(quest, "Quest");
+            Objects.requireNonNull(questState);
+        }
+
+        @Override
+        public StoryState applyTo(StoryState state) {
+            Progress progress = state.progress();
+            if (questState.equals(progress.quests().get(quest))) {
+                return state;
+            }
+            Map<String, QuestState> quests = new TreeMap<>(progress.quests());
+            quests.put(quest, questState);
+            return state.withProgress(progress.withQuests(quests));
+        }
+    }
+
     /**
      * Сцена стає активною з першого кроку. Її відтворює SceneRunner (М6), а після виходу з гри
      * продовжує з progress.scene_step (TECH_SPEC 4.4, Б25). Ефект start_scene (4.2).

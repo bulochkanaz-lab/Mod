@@ -78,8 +78,19 @@
     "market.carrot_1":      { "pos": [-107.5, 65, 8.5], "yaw": 0 },
     "market.walk_end":      { "pos": [-99.5, 65, 10.5], "yaw": 90 }
   },
+  "blueprints": {
+    "dokiia_roof": {
+      "anchor": "market.dokiia_roof",
+      "supplied_by": "dokiia",
+      "material": "minecraft:oak_slab",
+      "offsets": [[-1, 3, 0], [0, 3, 0], [1, 3, 0], [-1, 3, 1], [0, 3, 1], [1, 3, 1]]
+    }
+  },
   "greybox": {
     "floor_y": 64,
+    "posts": {
+      "market.dokiia_roof": [[-1, 0, 1], [-1, 1, 1], [-1, 2, 1], [1, 0, 1], [1, 1, 1], [1, 2, 1]]
+    },
     "platforms": ["city", "count", "court", "market", "dungeon", "house_13", "tannery",
                   "monastery", "mill", "bridge", "reeds", "castle", "quarry", "start_meadow", "road"],
     "routes": [

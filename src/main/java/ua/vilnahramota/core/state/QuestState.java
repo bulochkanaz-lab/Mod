@@ -10,6 +10,12 @@ public record QuestState(String status, int stage, Map<String, Integer> done) {
     /** Статус завдання, яке гравець виконує зараз (приклад 3.3). */
     public static final String ACTIVE = "active";
 
+    /** Усі цілі виконано, нагороди видано (журнал 7.4: «виконані»). */
+    public static final String DONE = "done";
+
+    /** Гравець відмовився (3.4: від справи на прогулянці можна відмовитися; журнал 7.4: «відкладені»). */
+    public static final String DECLINED = "declined";
+
     /** Щойно розпочате завдання (ефект start_quest, TECH_SPEC 4.2). */
     public static final QuestState STARTED = new QuestState(ACTIVE, 0, Map.of());
 

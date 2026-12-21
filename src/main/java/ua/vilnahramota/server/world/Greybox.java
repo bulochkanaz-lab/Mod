@@ -20,7 +20,8 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /** Платформи й стежки мають спільну висоту. Стіни відкриті з усіх чотирьох боків. */
-record Greybox(int floorY, Zone bounds, List<Zone> platforms, List<List<String>> routes) {
+record Greybox(int floorY, Zone bounds, List<Zone> platforms, List<List<String>> routes,
+               Map<String, List<BlockPos>> posts) {
     static Greybox read(JsonObject data, List<Zone> zones, Map<String, Anchor> anchors) {
         var platforms = Codec.STRING.listOf().parse(JsonOps.INSTANCE, data.get("platforms")).getOrThrow();
         var routes = Codec.STRING.listOf().listOf().parse(JsonOps.INSTANCE, data.get("routes")).getOrThrow();
@@ -46,7 +47,10 @@ record Greybox(int floorY, Zone bounds, List<Zone> platforms, List<List<String>>
                 }
             }
         }
-        return new Greybox(floorY, bounds, platforms.stream().map(byId::get).toList(), routes);
+        var posts = Codec.unboundedMap(Codec.STRING, BlockPos.CODEC.listOf()).parse(JsonOps.INSTANCE,
+                GsonHelper.getAsJsonObject(data, "posts", new JsonObject())).getOrThrow();
+        if (!anchors.keySet().containsAll(posts.keySet())) throw new IllegalArgumentException("Unknown post anchor");
+        return new Greybox(floorY, bounds, platforms.stream().map(byId::get).toList(), routes, posts);
     }
 
     /** Спочатку перевіряємо весь план, щоб не пошкодити вже забудований світ. */
@@ -143,6 +147,17 @@ record Greybox(int floorY, Zone bounds, List<Zone> platforms, List<List<String>>
                 return;
             }
             throw new IllegalArgumentException(floor.toShortString());
+        });
+        // Опори під дахом на тестовій карті. Позиції відносно якоря з map.json.
+        posts.forEach((name, offsets) -> {
+            var origin = anchors.get(name).blockPos();
+            for (var offset : offsets) {
+                var pos = origin.offset(offset);
+                if (!bounds.contains(pos) || points.containsValue(pos.below()) || plan.blocks.containsKey(pos)) {
+                    throw new IllegalArgumentException(pos.toShortString());
+                }
+                plan.blocks.put(pos, Blocks.OAK_FENCE);
+            }
         });
         return plan;
     }

@@ -28,6 +28,7 @@ class BalanceTest {
         assertEquals(30, balance.workshop().angerPerStage());
         assertEquals(new Balance.Ballot(30, 60, 0.05, 0.2), balance.election());
         assertEquals(new Balance.Endings(70, 60, 6), balance.ending());
+        assertEquals(new Balance.Quests(3), balance.quests());
     }
 
     @Test

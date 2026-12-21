@@ -60,6 +60,8 @@ public final class StoryService {
             StoryState after = event.applyTo(before);
             if (!after.equals(before)) {
                 data.setState(after);
+                // М7: HUD, тости й мета завдань дізнаються про зміну тут, бо інших входів до стану немає.
+                StorySync.changed(server, before, after);
             }
             return after;
         }
@@ -188,6 +190,15 @@ public final class StoryService {
         return getState(server);
     }
 
+    /**
+     * Ефекти з причиною для тостів (TECH_SPEC 7.2: «▲ Довіра Злати · Полагодили дах»).
+     *
+     * @param reason ключ причини, наприклад назва завдання
+     */
+    public static StoryState applyEffects(ServerPlayer player, List<Effect> effects, String reason) {
+        return StorySync.withReason(reason, () -> applyEffects(player, effects));
+    }
+
     /** Скидає стан до стартового, навіть якщо файл не вдалося прочитати. */
     public static StoryState reset(MinecraftServer server) {
         StorySavedData data = data(server);
@@ -208,7 +219,7 @@ public final class StoryService {
     }
 
     /** Як ванільний /clear з кількістю 0: інвентар, сітка крафту й предмет у курсорі. */
-    private static int countItems(ServerPlayer player, String id) {
+    static int countItems(ServerPlayer player, String id) {
         Item item = item(id);
         if (item == Items.AIR) {
             return 0;
@@ -241,7 +252,7 @@ public final class StoryService {
     }
 
     /** Як ванільний /clear: забирає до count предметів. */
-    private static void takeItems(ServerPlayer player, String id, int count) {
+    static void takeItems(ServerPlayer player, String id, int count) {
         Item item = item(id);
         if (item == Items.AIR) {
             VilnaHramota.LOGGER.error("take_item: unknown item {}", id);

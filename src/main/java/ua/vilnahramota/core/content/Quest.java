@@ -26,17 +26,25 @@ public record Quest(String id, String title, int chapter, List<Objective> object
     public enum ObjectiveType { TALK, REACH, COLLECT, DELIVER, CARRY, BLUEPRINT, INSPECT, DEFEAT, WAIT }
 
     /**
-     * Одна ціль. Які з полів npc, anchor, item, blueprint, entity, count потрібні, залежить від типу:
+     * Одна ціль. Які з полів npc, anchor, item, blueprint, entity, count, dialogue потрібні, залежить від типу:
      * це перевіряє ContentChecker.
      *
-     * @param text  ключ тексту цілі в lang/uk_ua.json
-     * @param after цілі, які треба виконати раніше
+     * @param text     ключ тексту цілі в lang/uk_ua.json
+     * @param after    цілі, які треба виконати раніше
+     * @param dialogue для talk і deliver: розмова, яку запускає клік по NPC; її кінець зараховує ціль
+     *                 (рішення автора 2026-12-21). Без неї клік зараховує ціль одразу.
      */
     public record Objective(String id, ObjectiveType type, String text, List<String> after,
                             Optional<String> npc, Optional<String> anchor, Optional<String> item,
-                            Optional<String> blueprint, Optional<String> entity, Optional<Integer> count) {
+                            Optional<String> blueprint, Optional<String> entity, Optional<Integer> count,
+                            Optional<String> dialogue) {
         public Objective {
             after = List.copyOf(after);
+        }
+
+        /** Скільки разів виконати ціль: count або 1. */
+        public int needed() {
+            return count.orElse(1);
         }
 
         public static final Codec<Objective> CODEC = ContentCodecs.object(RecordCodecBuilder.mapCodec(i -> i.group(
@@ -49,7 +57,8 @@ public record Quest(String id, String title, int chapter, List<Objective> object
                 ContentCodecs.ID.optionalFieldOf("item").forGetter(Objective::item),
                 ContentCodecs.ID.optionalFieldOf("blueprint").forGetter(Objective::blueprint),
                 ContentCodecs.ID.optionalFieldOf("entity").forGetter(Objective::entity),
-                ContentCodecs.POSITIVE.optionalFieldOf("count").forGetter(Objective::count)
+                ContentCodecs.POSITIVE.optionalFieldOf("count").forGetter(Objective::count),
+                ContentCodecs.ID.optionalFieldOf("dialogue").forGetter(Objective::dialogue)
         ).apply(i, Objective::new)));
     }
 

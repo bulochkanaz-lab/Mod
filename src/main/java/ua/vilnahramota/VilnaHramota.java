@@ -4,6 +4,8 @@ import com.mojang.logging.LogUtils;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.config.ModConfig;
+import ua.vilnahramota.client.hud.QuestHints;
 import net.neoforged.neoforge.common.NeoForge;
 import org.slf4j.Logger;
 import ua.vilnahramota.server.command.VgCommand;
@@ -12,6 +14,9 @@ import ua.vilnahramota.server.content.ContentLoader;
 import ua.vilnahramota.server.npc.NpcDirector;
 import ua.vilnahramota.server.scene.SceneRunner;
 import ua.vilnahramota.server.story.DialogueService;
+import ua.vilnahramota.server.story.QuestService;
+import ua.vilnahramota.server.story.StorySync;
+import ua.vilnahramota.server.world.Blueprints;
 import ua.vilnahramota.server.world.WorldCommands;
 import ua.vilnahramota.server.world.ZoneProtection;
 import ua.vilnahramota.server.world.ZoneService;
@@ -49,5 +54,11 @@ public final class VilnaHramota {
         modEventBus.addListener(Packets::register);
         NeoForge.EVENT_BUS.register(DialogueService.class);
         NeoForge.EVENT_BUS.register(SceneRunner.class);
+
+        // М7: завдання й те, що бачить HUD і журнал.
+        NeoForge.EVENT_BUS.register(QuestService.class);
+        NeoForge.EVENT_BUS.register(StorySync.class);
+        Blueprints.register(modEventBus);
+        modContainer.registerConfig(ModConfig.Type.CLIENT, QuestHints.SPEC);
     }
 }
