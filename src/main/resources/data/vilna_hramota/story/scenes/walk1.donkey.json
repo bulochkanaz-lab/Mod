@@ -1,0 +1,16 @@
+{
+  "id": "walk1.donkey",
+  "steps": [
+    { "do": "spawn", "npc": "podatok", "near": "count.stable" },
+    { "do": "spawn", "npc": "zlata", "near": "count.donkey" },
+    { "do": "spawn", "npc": "hordii", "near": "count.guard" },
+    { "do": "look", "npc": "zlata", "at": "podatok" },
+    { "do": "look", "npc": "hordii", "at": "zlata" },
+    { "do": "camera", "to": "count.walk1_camera", "seconds": 1 },
+    { "do": "dialogue", "id": "walk1.donkey", "safe_point": true },
+    { "do": "fade", "to": "black", "seconds": 2 },
+    { "do": "camera", "to": "player", "safe_point": true },
+    { "do": "fade", "to": "clear", "seconds": 2 },
+    { "do": "stop" }
+  ]
+}

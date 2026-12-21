@@ -10,6 +10,7 @@ import ua.vilnahramota.server.command.VgCommand;
 import ua.vilnahramota.network.Packets;
 import ua.vilnahramota.server.content.ContentLoader;
 import ua.vilnahramota.server.npc.NpcDirector;
+import ua.vilnahramota.server.scene.SceneRunner;
 import ua.vilnahramota.server.story.DialogueService;
 import ua.vilnahramota.server.world.WorldCommands;
 import ua.vilnahramota.server.world.ZoneProtection;
@@ -47,5 +48,6 @@ public final class VilnaHramota {
         // М5: розмови. Пакети реєструються на шині мода, сесії стежать за виходом гравця й зупинкою сервера.
         modEventBus.addListener(Packets::register);
         NeoForge.EVENT_BUS.register(DialogueService.class);
+        NeoForge.EVENT_BUS.register(SceneRunner.class);
     }
 }

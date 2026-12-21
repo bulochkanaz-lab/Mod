@@ -75,19 +75,25 @@ public final class NpcDirector {
         gazes.values().forEach(Gaze::apply);
         if (level.getGameTime() % 10 != 0) return;
         var state = StoryService.getState(level);
-        Phase phase = state.clock().phase();
+        update(level, state, phase(level, state));
+    }
+
+    private static Phase phase(ServerLevel level, StoryState state) {
         if (state.progress().chapter() == 1) {
             long time = level.getDayTime() % 24000;
-            phase = time < 12000 ? Phase.MORNING : time < 13000 ? Phase.EVENING : Phase.NIGHT;
+            return time < 12000 ? Phase.MORNING : time < 13000 ? Phase.EVENING : Phase.NIGHT;
         }
-        update(level, state, phase);
+        return state.clock().phase();
     }
 
     static void update(ServerLevel level, StoryState state, Phase phase) {
         actors.entrySet().removeIf(entry -> {
             Actor actor = entry.getValue();
             if (actor.ticket != null) {
-                if (!actor.mob.isRemoved()) return false;
+                if (!actor.mob.isRemoved()) {
+                    actor.follow(level);
+                    return false;
+                }
                 actor.force(level, false);
                 return true;
             }
@@ -127,7 +133,7 @@ public final class NpcDirector {
         return level.players().stream().anyMatch(p -> p.distanceToSqr(pos) <= 64 * 64);
     }
 
-    private static boolean isNamed(StoryState state, String id) {
+    public static boolean isNamed(StoryState state, String id) {
         var rule = Schedule.all.get(id);
         if (rule != null && !rule.kind().equals("human")) return false;
         boolean family = (id.equals("les") || id.equals("sonia")) && named(state, "hanna");
@@ -190,9 +196,22 @@ public final class NpcDirector {
 
     /** М6 бере персонажа під керування сцени й повертає його через release. */
     public static Mob claim(ServerLevel level, String id, String at) {
+        return claimAt(level, id, ZoneService.anchor(at));
+    }
+
+    public static Mob claim(ServerLevel level, String id) {
         if (!ZoneService.isStoryWorld(level)) return null;
         var rule = Schedule.all.get(id);
-        var anchor = ZoneService.anchor(at);
+        if (rule == null) return null;
+        var state = StoryService.getState(level);
+        var saved = state.npcs().get(id);
+        String at = saved != null && !saved.anchor().isEmpty() ? saved.anchor() : rule.target(phase(level, state));
+        return claim(level, id, at);
+    }
+
+    public static Mob claimAt(ServerLevel level, String id, Anchor anchor) {
+        if (!ZoneService.isStoryWorld(level)) return null;
+        var rule = Schedule.all.get(id);
         if (rule == null || anchor == null) return null;
         var actor = actors.get(id);
         if (actor != null && actor.mob.isRemoved()) {
@@ -203,10 +222,12 @@ public final class NpcDirector {
         if (actor == null) actor = create(level, id, rule, anchor);
         if (actor == null) return null;
         if (actor.ticket == null) {
-            actor.ticket = new ChunkPos(anchor.blockPos());
-            actor.force(level, true);
+            actor.follow(level);
             actor.mob.getNavigation().stop();
             actor.mob.addTag(StoryNpc.IN_SCENE);
+            if (actor.mob instanceof StoryNpc human) {
+                human.identify(id, isNamed(StoryService.getState(level), id), rule.child());
+            }
         }
         return actor.mob;
     }
@@ -216,6 +237,7 @@ public final class NpcDirector {
         if (actor == null || actor.ticket == null) return;
         actor.force(level, false);
         actor.ticket = null;
+        actor.mob.getNavigation().stop();
         actor.mob.removeTag(StoryNpc.IN_SCENE);
     }
 
@@ -238,6 +260,14 @@ public final class NpcDirector {
         Actor(Mob mob) {
             this.mob = mob;
             this.last = mob.position();
+        }
+
+        void follow(ServerLevel level) {
+            ChunkPos next = mob.chunkPosition();
+            if (next.equals(ticket)) return;
+            if (ticket != null) force(level, false);
+            ticket = next;
+            force(level, true);
         }
 
         void force(ServerLevel level, boolean add) {

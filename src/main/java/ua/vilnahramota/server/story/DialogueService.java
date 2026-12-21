@@ -49,17 +49,26 @@ public final class DialogueService {
 
     /** Починає розмову. Попередня розмова цього гравця, якщо вона ще йде, зупиняється. */
     public static boolean start(ServerPlayer player, Dialogue dialogue) {
-        if (!dialogue.nodes().containsKey(dialogue.start())) {
-            VilnaHramota.LOGGER.error("Dialogue {} has no start node {}", dialogue.id(), dialogue.start());
+        return open(player, dialogue, dialogue.start(), true);
+    }
+
+    public static boolean resume(ServerPlayer player, String id, String node) {
+        var dialogue = ContentLoader.current().dialogues().get(id);
+        return dialogue != null && open(player, dialogue, node, false);
+    }
+
+    private static boolean open(ServerPlayer player, Dialogue dialogue, String node, boolean fresh) {
+        if (!dialogue.nodes().containsKey(node)) {
+            VilnaHramota.LOGGER.error("Dialogue {} has no node {}", dialogue.id(), node);
             return false;
         }
         Open previous = OPEN.remove(player.getUUID());
         if (previous != null) {
             NeoForge.EVENT_BUS.post(new DialogueEvent.Closed(player, previous.walk().dialogue().id(), false));
         }
-        Open open = new Open(++lastSession, new DialogueSession(dialogue));
+        Open open = new Open(++lastSession, new DialogueSession(dialogue, node));
         OPEN.put(player.getUUID(), open);
-        StoryService.applyEffects(player, open.walk().start());
+        if (fresh) StoryService.applyEffects(player, open.walk().start());
         show(player, open);
         return true;
     }

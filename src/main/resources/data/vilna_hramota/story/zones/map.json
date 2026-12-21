@@ -70,6 +70,7 @@
     "count.hen_2":          { "pos": [-152.5, 65, -57.5], "yaw": 0 },
     "count.hen_3":          { "pos": [-140.5, 65, -31.5], "yaw": 0 },
     "count.donkey":         { "pos": [-148.5, 65, -62.5], "yaw": 0 },
+    "count.walk1_camera":   { "pos": [-153.5, 65, -61.5], "yaw": -91 },
     "market.walk_start":    { "pos": [-141.5, 65, 10.5], "yaw": -90 },
     "market.paraska":       { "pos": [-132.5, 65, 5.5], "yaw": 0 },
     "market.dokiia":        { "pos": [-118.5, 65, 18.5], "yaw": 180 },

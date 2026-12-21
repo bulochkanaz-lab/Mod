@@ -14,9 +14,11 @@ import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.storage.LevelResource;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.event.AddReloadListenerEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
+import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import org.jetbrains.annotations.Nullable;
 import ua.vilnahramota.VilnaHramota;
 
@@ -28,6 +30,8 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.locks.LockSupport;
 
 /** Одна карта для внутрішнього сервера. Лише потік сервера змінює дані світу. */
 public final class ZoneService extends SimpleJsonResourceReloadListener {
@@ -38,6 +42,7 @@ public final class ZoneService extends SimpleJsonResourceReloadListener {
     private static Anchors local;
     private static Map<String, Anchor> anchors = Map.of();
     private static boolean marked;
+    private static boolean generatedHere;
 
     private ZoneService() {
         super(new Gson(), "story/zones");
@@ -72,6 +77,7 @@ public final class ZoneService extends SimpleJsonResourceReloadListener {
             local = null;
             anchors = Map.of();
             marked = false;
+            generatedHere = false;
         }
     }
 
@@ -126,6 +132,25 @@ public final class ZoneService extends SimpleJsonResourceReloadListener {
     static void generate(ServerLevel level) throws IOException {
         layout.greybox().generate(level, anchors);
         markStoryWorld();
+        generatedHere = true;
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void finishGeneration(ServerStoppingEvent event) {
+        var level = event.getServer().overworld();
+        if (!generatedHere || !isStoryWorld(level) || !event.getServer().isSingleplayer()
+                || !level.players().isEmpty() || level.noSave()) return;
+        // У 1.21.1 stopServer викликає processUnloads без ліміту часу. Якщо чанк ще
+        // генерується, черга без кінця ставить його назад, не даючи виконати генерацію.
+        // Чергуємо короткі порції вивантаження з роботою основного потоку чанків.
+        var chunks = level.getChunkSource();
+        long start = System.nanoTime();
+        while (chunks.chunkMap.hasWork() && System.nanoTime() - start < TimeUnit.SECONDS.toNanos(10)) {
+            chunks.removeTicketsOnClosing();
+            long slice = System.nanoTime();
+            chunks.tick(() -> System.nanoTime() - slice < TimeUnit.MILLISECONDS.toNanos(1), false);
+            if (!chunks.pollTask()) LockSupport.parkNanos(100_000);
+        }
     }
 
     record Layout(List<Zone> zones, Map<String, Anchor> anchors, Greybox greybox) {

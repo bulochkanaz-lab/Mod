@@ -21,6 +21,8 @@ import ua.vilnahramota.core.state.Scale;
 import ua.vilnahramota.core.state.Scales;
 import ua.vilnahramota.core.state.StoryState;
 import ua.vilnahramota.server.content.ContentLoader;
+import ua.vilnahramota.server.scene.SceneRunner;
+import ua.vilnahramota.server.world.ZoneService;
 import ua.vilnahramota.server.story.DialogueService;
 import ua.vilnahramota.server.story.StoryService;
 
@@ -71,6 +73,11 @@ public final class VgCommand {
                                 .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(Progress.NODES, builder))
                                 .executes(VgCommand::goTo)))
                 .then(Commands.literal("reset").executes(VgCommand::reset))
+                .then(Commands.literal("scene")
+                        .then(Commands.argument("id", StringArgumentType.word())
+                                .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(
+                                        ContentLoader.current().scenes().keySet(), builder))
+                                .executes(VgCommand::startScene)))
                 .then(Commands.literal("dialogue")
                         .then(Commands.argument("id", StringArgumentType.word())
                                 .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(
@@ -78,9 +85,28 @@ public final class VgCommand {
                                 .executes(VgCommand::startDialogue))));
     }
 
-    /** М5: розмова з dialogues/ для перевірки, поки її не запускають сцени (М6) і NPC. */
+    private static int startScene(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        ServerPlayer player = ctx.getSource().getPlayerOrException();
+        String id = StringArgumentType.getString(ctx, "id");
+        if (!ZoneService.isStoryWorld(player.level())) {
+            ctx.getSource().sendFailure(Component.translatable("vg.scene.world"));
+        } else if (!ContentLoader.current().scenes().containsKey(id)) {
+            ctx.getSource().sendFailure(Component.translatable("vg.scene.unknown", id));
+        } else if (SceneRunner.start(player, id)) {
+            return 1;
+        } else {
+            ctx.getSource().sendFailure(Component.translatable("vg.scene.busy"));
+        }
+        return 0;
+    }
+
+    /** Запуск окремої розмови з dialogues/ для перевірки. */
     private static int startDialogue(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
         ServerPlayer player = ctx.getSource().getPlayerOrException();
+        if (!StoryService.getState(player).progress().scene().isEmpty()) {
+            ctx.getSource().sendFailure(Component.translatable("vg.scene.busy"));
+            return 0;
+        }
         String id = StringArgumentType.getString(ctx, "id");
         if (!DialogueService.start(player, id)) {
             ctx.getSource().sendFailure(Component.translatable("vg.dialogue.unknown", id));
@@ -170,6 +196,9 @@ public final class VgCommand {
         }
         lines.add(Component.translatable("vg.state.progress",
                 state.progress().node(), state.progress().chapter(), state.schema()));
+        if (!state.progress().scene().isEmpty()) {
+            lines.add(Component.translatable("vg.state.scene", state.progress().scene(), state.progress().sceneStep()));
+        }
         lines.add(Component.translatable("vg.state.clock", state.clock().day(), state.clock().phase().name()));
         lines.add(Component.translatable("vg.state.scales",
                 scales.trustZlata(), scales.respectCity(), patience, scales.angerBaron()));

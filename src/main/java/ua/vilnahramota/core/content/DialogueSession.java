@@ -17,8 +17,13 @@ public final class DialogueSession {
     private boolean closed;
 
     public DialogueSession(Dialogue dialogue) {
+        this(dialogue, dialogue.start());
+    }
+
+    /** Відновлення сцени не повинно повторно виконувати ефекти показаної репліки. */
+    public DialogueSession(Dialogue dialogue, String node) {
         this.dialogue = dialogue;
-        this.node = dialogue.start();
+        this.node = node;
     }
 
     /** Що сталося після дії гравця. */

@@ -1,0 +1,6 @@
+{
+  "schema": 1,
+  "progress": { "scene": "c1.knights", "scene_step": 3 },
+  "flags": ["c1.surrendered"],
+  "purse": { "coins": 24 }
+}

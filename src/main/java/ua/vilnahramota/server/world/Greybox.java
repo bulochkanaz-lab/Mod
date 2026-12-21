@@ -58,7 +58,11 @@ record Greybox(int floorY, Zone bounds, List<Zone> platforms, List<List<String>>
                 throw new IllegalArgumentException(pos.toShortString());
             }
             var existing = level.getBlockState(pos);
-            if (!existing.isAir() && (!existing.is(entry.getValue()) ||
+            // На старій сірій карті новий якір може потрапити на кам'яну підлогу.
+            // Лишаємо блок на місці й так само перевіряємо вільне місце над ним.
+            boolean oldFloor = pos.getY() == floorY && entry.getValue() == Blocks.POLISHED_ANDESITE
+                    && existing.is(Blocks.STONE) && ZoneService.isStoryWorld(level);
+            if (!oldFloor && !existing.isAir() && (!existing.is(entry.getValue()) ||
                     (plan.labels.containsKey(pos) && !hasLabel(level, pos, plan.labels.get(pos))))) {
                 throw new IllegalArgumentException(pos.toShortString());
             }

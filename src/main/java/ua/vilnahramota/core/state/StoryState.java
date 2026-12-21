@@ -21,9 +21,9 @@ public record StoryState(
         Map<String, Integer> counters, List<Fact> facts, Set<String> patches) {
 
     /** Версія формату збереження (TECH_SPEC 3.8). Зростає з кожною зміною формату. */
-    public static final int SCHEMA = 1;
+    public static final int SCHEMA = 2;
 
-    public static final Codec<StoryState> CODEC = RecordCodecBuilder.create(i -> i.group(
+    public static final Codec<StoryState> CODEC = RecordCodecBuilder.<StoryState>create(i -> i.group(
             StateCodecs.field(Codec.INT, "schema", SCHEMA).forGetter(StoryState::schema),
             StateCodecs.field(Progress.CODEC, "progress", Progress.INITIAL).forGetter(StoryState::progress),
             StateCodecs.field(Clock.CODEC, "clock", Clock.INITIAL).forGetter(StoryState::clock),
@@ -39,7 +39,7 @@ public record StoryState(
             StateCodecs.field(StateCodecs.stringMap(Codec.INT), "counters", Map.of()).forGetter(StoryState::counters),
             StateCodecs.field(Fact.CODEC.listOf(), "facts", List.of()).forGetter(StoryState::facts),
             StateCodecs.field(StateCodecs.STRING_SET, "patches", Set.of()).forGetter(StoryState::patches)
-    ).apply(i, StoryState::new));
+    ).apply(i, StoryState::new)).comapFlatMap(StateMigrations::upgrade, state -> state);
 
     public StoryState {
         npcs = StateCodecs.sortedMap(npcs);

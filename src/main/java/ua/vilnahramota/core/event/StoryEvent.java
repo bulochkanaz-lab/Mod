@@ -17,6 +17,7 @@ import ua.vilnahramota.core.state.Progress;
 import ua.vilnahramota.core.state.QuestState;
 import ua.vilnahramota.core.state.Scale;
 import ua.vilnahramota.core.state.Scales;
+import ua.vilnahramota.core.state.SceneResume;
 import ua.vilnahramota.core.state.StoryState;
 import ua.vilnahramota.core.state.Workshop;
 
@@ -202,6 +203,14 @@ public sealed interface StoryEvent {
         @Override
         public StoryState applyTo(StoryState state) {
             return state.withProgress(state.progress().withScene(scene, 0));
+        }
+    }
+
+    /** Оновлення безпечного кроку або завершення поточної сцени. */
+    record SaveScene(String scene, int step, SceneResume resume) implements StoryEvent {
+        @Override
+        public StoryState applyTo(StoryState state) {
+            return state.withProgress(state.progress().withScene(scene, step, resume));
         }
     }
 
