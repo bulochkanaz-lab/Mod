@@ -24,6 +24,14 @@ public record Housing(Address address, boolean free, boolean charter,
         return new Housing(value, free, charter, newDaysWithout, fines, jokeUsed);
     }
 
+    public Housing withDaysWithout(int value) {
+        return new Housing(address, free, charter, value, fines, jokeUsed);
+    }
+
+    public Housing withFines(int value) {
+        return new Housing(address, free, charter, daysWithout, value, jokeUsed);
+    }
+
     /** Грамота «Ніхто, вільний» робить героя вільним (сценарій, розділ 4). */
     public Housing withCharter() {
         return new Housing(address, true, true, daysWithout, fines, jokeUsed);

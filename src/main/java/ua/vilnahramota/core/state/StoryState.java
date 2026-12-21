@@ -77,6 +77,10 @@ public record StoryState(
         return new StoryState(schema, progress, clock, scales, purse, value, caseFile, trade, workshop, election, npcs, flags, counters, facts, patches);
     }
 
+    public StoryState withTrade(Trade value) {
+        return new StoryState(schema, progress, clock, scales, purse, housing, caseFile, value, workshop, election, npcs, flags, counters, facts, patches);
+    }
+
     public StoryState withCaseFile(CaseFile value) {
         return new StoryState(schema, progress, clock, scales, purse, housing, value, trade, workshop, election, npcs, flags, counters, facts, patches);
     }

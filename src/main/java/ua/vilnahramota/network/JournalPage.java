@@ -42,9 +42,10 @@ public record JournalPage(List<QuestEntry> quests) implements CustomPacketPayloa
      * @param status     active, done або declined (QuestState)
      * @param tracked    його мета зараз на HUD («Показати шлях»)
      * @param canDecline можна відмовитися (can_decline)
+     * @param halfDay    завершення забирає пів дня: пісочний годинник (TECH_SPEC 3.5)
      */
     public record QuestEntry(String id, String title, int chapter, String status, boolean tracked, boolean canDecline,
-                             List<ObjectiveEntry> objectives) {
+                             List<ObjectiveEntry> objectives, boolean halfDay) {
         public QuestEntry {
             objectives = List.copyOf(objectives);
         }
@@ -57,8 +58,9 @@ public record JournalPage(List<QuestEntry> quests) implements CustomPacketPayloa
             buf.writeBoolean(entry.tracked);
             buf.writeBoolean(entry.canDecline);
             buf.writeCollection(entry.objectives, ObjectiveEntry.STREAM_CODEC);
+            buf.writeBoolean(entry.halfDay);
         }, buf -> new QuestEntry(buf.readUtf(), buf.readUtf(), buf.readVarInt(), buf.readUtf(), buf.readBoolean(),
-                buf.readBoolean(), buf.readList(ObjectiveEntry.STREAM_CODEC)));
+                buf.readBoolean(), buf.readList(ObjectiveEntry.STREAM_CODEC), buf.readBoolean()));
     }
 
     public static final StreamCodec<FriendlyByteBuf, JournalPage> STREAM_CODEC = StreamCodec.of(

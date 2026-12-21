@@ -1,6 +1,7 @@
 package ua.vilnahramota.core.event;
 
 import ua.vilnahramota.core.rules.AddressRules;
+import ua.vilnahramota.core.rules.CalendarRules;
 import ua.vilnahramota.core.rules.ScaleRules;
 import ua.vilnahramota.core.rules.WorkshopRules;
 import ua.vilnahramota.core.state.Address;
@@ -278,6 +279,17 @@ public sealed interface StoryEvent {
                 case EVENING, NIGHT -> Phase.NIGHT;
             };
             return next == clock.phase() ? state : state.withClock(clock.withPhase(next));
+        }
+    }
+
+    /**
+     * Ніч минула (TECH_SPEC 3.5): новий день, ранок і все, що стається щоранку. Прогноз перед сном
+     * рахує те саме (CalendarRules.nextMorning), тож показане перед сном і є тим, що станеться.
+     */
+    record NewDay() implements StoryEvent {
+        @Override
+        public StoryState applyTo(StoryState state) {
+            return CalendarRules.nextMorning(state).state();
         }
     }
 

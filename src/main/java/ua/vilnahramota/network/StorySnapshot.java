@@ -39,9 +39,10 @@ public record StorySnapshot(int day, Phase phase, int chapter, int trustZlata, i
      * @param text             ключ тексту цілі
      * @param target           куди йти: якір або NPC; порожньо, якщо місця немає (зібрати речі, зачекати)
      * @param hintAfterSeconds коли запропонувати показати мітку, якщо мета не змінюється (4.3, 7.2)
+     * @param halfDay          завершення завдання забирає пів дня: пісочний годинник (3.5)
      */
     public record Goal(String quest, String title, String objective, String text, int done, int needed,
-                       Optional<Vec3> target, int hintAfterSeconds) {
+                       Optional<Vec3> target, int hintAfterSeconds, boolean halfDay) {
     }
 
     @Override
@@ -69,6 +70,7 @@ public record StorySnapshot(int day, Phase phase, int chapter, int trustZlata, i
             out.writeVarInt(goal.needed());
             out.writeOptional(goal.target(), FriendlyByteBuf::writeVec3);
             out.writeVarInt(goal.hintAfterSeconds());
+            out.writeBoolean(goal.halfDay());
         });
     }
 
@@ -77,6 +79,6 @@ public record StorySnapshot(int day, Phase phase, int chapter, int trustZlata, i
                 buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(),
                 buf.readMap(FriendlyByteBuf::readUtf, FriendlyByteBuf::readVarInt),
                 buf.readOptional(in -> new Goal(in.readUtf(), in.readUtf(), in.readUtf(), in.readUtf(), in.readVarInt(),
-                        in.readVarInt(), in.readOptional(FriendlyByteBuf::readVec3), in.readVarInt())));
+                        in.readVarInt(), in.readOptional(FriendlyByteBuf::readVec3), in.readVarInt(), in.readBoolean())));
     }
 }

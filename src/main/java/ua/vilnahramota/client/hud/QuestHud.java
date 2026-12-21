@@ -117,7 +117,11 @@ public final class QuestHud {
         gui.drawString(font, deadline, right - font.width(deadline), shift + 36, 0xffffb495);
 
         state.goal().ifPresent(goal -> {
-            var text = objective(goal.text(), goal.done(), goal.needed());
+            Component text = objective(goal.text(), goal.done(), goal.needed());
+            if (goal.halfDay()) {
+                // Пісочний годинник ще до початку дії на пів дня (TECH_SPEC 3.5).
+                text = text.copy().append("  ").append(translatable("vg.halfday"));
+            }
             int limit = Math.max(70, right - Math.max(w, shift > 0 ? 156 : 0) - 47);
             var lines = font.split(text, limit);
             var destination = QuestRenderer.destination(goal)

@@ -23,9 +23,25 @@ public final class AddressRules {
     private AddressRules() {
     }
 
+    /**
+     * Третій ранок без адреси: героя забирають, починається кінцівка «Назавжди нічий» (TECH_SPEC 6.2).
+     * Прапорець ставить ранок (CalendarRules); сцену кінцівки запускає М17/М24.
+     */
+    public static final String ARRESTED_FLAG = "address.arrested";
+
     /** Штраф другого ранку без адреси, з balance.json (розділ "address"). */
     public static int fine() {
         return Balance.current().address().fine();
+    }
+
+    /** Податок містянина за день (TECH_SPEC 6.2), з balance.json. */
+    public static int tax() {
+        return Balance.current().address().tax();
+    }
+
+    /** Внесок родині Тимоша за дах і їжу за день (TECH_SPEC 6.2), з balance.json. */
+    public static int familyFee() {
+        return Balance.current().address().familyFee();
     }
 
     /** Щоранку, коли герой уже вільний. daysWithout рахує й сьогоднішній ранок. */

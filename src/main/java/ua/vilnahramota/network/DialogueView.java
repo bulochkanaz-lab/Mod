@@ -37,13 +37,15 @@ public record DialogueView(int session, String dialogue, String node, String spe
     /**
      * Варіант відповіді.
      *
-     * @param index номер варіанта у вузлі (від 0); саме його клієнт повертає в DialogueChoice
-     * @param text  ключ тексту варіанта
+     * @param index   номер варіанта у вузлі (від 0); саме його клієнт повертає в DialogueChoice
+     * @param text    ключ тексту варіанта
+     * @param halfDay варіант забирає пів дня: пісочний годинник ще до вибору (TECH_SPEC 3.5)
      */
-    public record Option(int index, String text) {
+    public record Option(int index, String text, boolean halfDay) {
         static final StreamCodec<FriendlyByteBuf, Option> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.VAR_INT, Option::index,
                 ByteBufCodecs.STRING_UTF8, Option::text,
+                ByteBufCodecs.BOOL, Option::halfDay,
                 Option::new);
     }
 

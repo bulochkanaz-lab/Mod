@@ -38,6 +38,17 @@ public final class ZoneProtection {
 
     private ZoneProtection() {}
 
+    /**
+     * Чи може гравець у виживанні будувати тут (6.1): ліс, місце поза зонами, своя ділянка без фасаду,
+     * дозволене місце в місті. Тут же за сюжетну ніч ростуть рослини (Б15, NightGrowth).
+     */
+    static boolean buildable(ServerLevel level, BlockPos pos) {
+        Zone zone = ZoneService.at(pos);
+        if (zone == null || zone.type() == Zone.Type.WILD) return true;
+        Set<String> flags = zone.type() == Zone.Type.PLOT ? StoryService.getState(level).flags() : Set.of();
+        return zone.canBuild(pos, flags, ZoneService.matches(zone.editable(), pos));
+    }
+
     private static boolean protectedAt(BlockPos pos) {
         Zone zone = ZoneService.at(pos);
         return zone != null && zone.type() != Zone.Type.WILD;

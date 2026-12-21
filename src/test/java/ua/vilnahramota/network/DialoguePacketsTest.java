@@ -24,7 +24,7 @@ class DialoguePacketsTest {
     @Test
     void viewWithChoicesSurvives() {
         DialogueView view = new DialogueView(7, "walk1.donkey", "c1", "zlata", true, "",
-                List.of(new DialogueView.Option(0, "dlg.walk1.c1.hay"), new DialogueView.Option(2, "dlg.walk1.c1.silent")),
+                List.of(new DialogueView.Option(0, "dlg.walk1.c1.hay", false), new DialogueView.Option(2, "dlg.walk1.c1.silent", true)),
                 false, true);
 
         assertEquals(view, roundTrip(DialogueView.STREAM_CODEC, view));

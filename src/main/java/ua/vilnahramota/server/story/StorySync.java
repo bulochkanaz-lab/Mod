@@ -4,6 +4,7 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
@@ -92,11 +93,12 @@ public final class StorySync {
 
     /**
      * Надсилає пакет, якщо з'єднання його приймає. Тестові гравці без мода (GameTest) наших каналів не мають,
-     * і NeoForge кидає виняток на спробу надіслати їм пакет.
+     * і NeoForge кидає виняток на спробу надіслати їм пакет. У FakePlayer клієнта немає зовсім: його з'єднання
+     * не має каналу, і сама перевірка каналів падає.
      */
-    private static void deliver(ServerPlayer player, CustomPacketPayload payload) {
+    static void deliver(ServerPlayer player, CustomPacketPayload payload) {
         // Звичайні світи мод не чіпає (TECH_SPEC 2.7): без знімка клієнт не малює HUD і не відкриває журнал.
-        if (!inStoryWorld(player)) {
+        if (!inStoryWorld(player) || player instanceof FakePlayer) {
             return;
         }
         if (player.connection != null && player.connection.hasChannel(payload)) {

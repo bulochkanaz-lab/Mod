@@ -7,6 +7,7 @@ import ua.vilnahramota.client.screen.ClientDialogue;
 import ua.vilnahramota.client.render.ClientScene;
 import ua.vilnahramota.client.screen.ClientStory;
 import ua.vilnahramota.server.story.DialogueService;
+import ua.vilnahramota.server.story.StoryClock;
 import ua.vilnahramota.server.story.StorySync;
 
 /**
@@ -15,7 +16,7 @@ import ua.vilnahramota.server.story.StorySync;
  */
 public final class Packets {
     /** Версія протоколу. Змінюється, коли змінюється формат пакетів. */
-    private static final String VERSION = "3";
+    private static final String VERSION = "4";
 
     private Packets() {
     }
@@ -37,6 +38,18 @@ public final class Packets {
         registrar.playToServer(DialogueChoice.TYPE, DialogueChoice.STREAM_CODEC, (choice, context) -> {
             if (context.player() instanceof ServerPlayer player) {
                 DialogueService.receive(player, choice);
+            }
+        });
+        // М8: прогноз перед сном, сон і «Зачекати».
+        registrar.playToClient(SleepForecast.TYPE, SleepForecast.STREAM_CODEC, (forecast, context) -> ClientStory.receive(forecast));
+        registrar.playToServer(SleepConfirm.TYPE, SleepConfirm.STREAM_CODEC, (confirm, context) -> {
+            if (context.player() instanceof ServerPlayer player) {
+                StoryClock.sleep(player, confirm.acceptDanger());
+            }
+        });
+        registrar.playToServer(WaitPhase.TYPE, WaitPhase.STREAM_CODEC, (wait, context) -> {
+            if (context.player() instanceof ServerPlayer player) {
+                StoryClock.waitPhase(player);
             }
         });
     }

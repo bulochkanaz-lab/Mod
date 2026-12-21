@@ -122,7 +122,9 @@ public final class DialogueScreen extends Screen {
         if (typed()) {
             int number = 1;
             for (DialogueView.Option option : view.options()) {
-                choices.add(font.split(Component.literal(number++ + "  " + I18n.get(option.text())), textWidth - 8));
+                // Дія на пів дня має пісочний годинник ще до вибору (TECH_SPEC 3.5), не лише колір.
+                String halfDay = option.halfDay() ? "  " + I18n.get("vg.halfday") : "";
+                choices.add(font.split(Component.literal(number++ + "  " + I18n.get(option.text()) + halfDay), textWidth - 8));
             }
         }
 

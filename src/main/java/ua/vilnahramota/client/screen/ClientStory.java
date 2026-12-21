@@ -1,6 +1,7 @@
 package ua.vilnahramota.client.screen;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -8,6 +9,9 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import ua.vilnahramota.VilnaHramota;
 import ua.vilnahramota.network.JournalAction;
+import ua.vilnahramota.network.SleepConfirm;
+import ua.vilnahramota.network.SleepForecast;
+import ua.vilnahramota.network.WaitPhase;
 import ua.vilnahramota.network.JournalPage;
 import ua.vilnahramota.network.StorySnapshot;
 import ua.vilnahramota.network.ToastCue;
@@ -91,9 +95,27 @@ public final class ClientStory {
         send(new JournalAction(JournalAction.Action.DECLINE, quest));
     }
 
-    private static void send(JournalAction action) {
+    /** М8: прогноз перед сном прийшов, бо гравець натиснув на ліжко. */
+    public static void receive(SleepForecast forecast) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player != null && mc.screen == null) {
+            mc.setScreen(new SleepScreen(forecast));
+        }
+    }
+
+    /** Лягти спати після прогнозу. acceptDanger: гравець підтвердив небезпечні рядки. */
+    public static void sleep(boolean acceptDanger) {
+        send(new SleepConfirm(acceptDanger));
+    }
+
+    /** «Зачекати» (TECH_SPEC 3.5): ранок стає вечором, вечір — ніччю. Кнопку може мати й журнал. */
+    public static void waitPhase() {
+        send(new WaitPhase());
+    }
+
+    private static void send(CustomPacketPayload payload) {
         if (Minecraft.getInstance().getConnection() != null) {
-            PacketDistributor.sendToServer(action);
+            PacketDistributor.sendToServer(payload);
         }
     }
 

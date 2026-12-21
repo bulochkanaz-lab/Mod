@@ -5,6 +5,7 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
+import ua.vilnahramota.core.rules.CalendarRules;
 import ua.vilnahramota.core.state.Phase;
 
 import java.util.List;
@@ -26,7 +27,7 @@ class StoryPacketsTest {
     @Test
     void snapshotWithGoalSurvives() {
         StorySnapshot.Goal goal = new StorySnapshot.Goal("walk1.roof", "quest.walk1.roof.title", "slabs",
-                "quest.walk1.roof.slabs", 2, 6, Optional.of(new Vec3(-114.5, 65, 20.5)), 120);
+                "quest.walk1.roof.slabs", 2, 6, Optional.of(new Vec3(-114.5, 65, 20.5)), 120, false);
         StorySnapshot snapshot = new StorySnapshot(8, Phase.MORNING, 2, 22, 5, -1, 0, 10, 0,
                 Map.of("day_of_scales", 18), Optional.of(goal));
 
@@ -37,7 +38,7 @@ class StoryPacketsTest {
     void snapshotWithoutGoalOrTargetSurvives() {
         StorySnapshot empty = new StorySnapshot(1, Phase.NIGHT, 1, 20, 0, -1, 0, 0, 0, Map.of(), Optional.empty());
         StorySnapshot noTarget = new StorySnapshot(9, Phase.EVENING, 2, 20, 0, -1, 0, 0, 0, Map.of(), Optional.of(
-                new StorySnapshot.Goal("q", "t", "o", "x", 0, 1, Optional.empty(), 0)));
+                new StorySnapshot.Goal("q", "t", "o", "x", 0, 1, Optional.empty(), 0, true)));
 
         assertEquals(empty, roundTrip(StorySnapshot.STREAM_CODEC, empty));
         assertEquals(noTarget, roundTrip(StorySnapshot.STREAM_CODEC, noTarget));
@@ -57,10 +58,23 @@ class StoryPacketsTest {
         JournalPage page = new JournalPage(List.of(
                 new JournalPage.QuestEntry("walk1.roof", "quest.walk1.roof.title", 2, "active", true, true, List.of(
                         new JournalPage.ObjectiveEntry("talk", "quest.walk1.roof.talk", 1, 1, false),
-                        new JournalPage.ObjectiveEntry("slabs", "quest.walk1.roof.slabs", 2, 6, true))),
-                new JournalPage.QuestEntry("walk2.well", "quest.walk2.well.title", 2, "declined", false, false, List.of())));
+                        new JournalPage.ObjectiveEntry("slabs", "quest.walk1.roof.slabs", 2, 6, true)), false),
+                new JournalPage.QuestEntry("work.stable", "quest.work.stable.title", 2, "declined", false, false, List.of(), true)));
 
         assertEquals(page, roundTrip(JournalPage.STREAM_CODEC, page));
+    }
+
+    @Test
+    void sleepPacketsSurvive() {
+        SleepForecast forecast = new SleepForecast(Phase.NIGHT, 17, List.of(
+                new CalendarRules.Line("vg.forecast.day", List.of("18"), false),
+                new CalendarRules.Line("vg.forecast.deadline.today", List.of("vg.deadline.day_of_scales"), false),
+                new CalendarRules.Line("vg.forecast.evicted", List.of(), true)));
+
+        assertEquals(forecast, roundTrip(SleepForecast.STREAM_CODEC, forecast));
+        assertEquals(true, forecast.danger());
+        assertEquals(new SleepConfirm(true), roundTrip(SleepConfirm.STREAM_CODEC, new SleepConfirm(true)));
+        assertEquals(new WaitPhase(), roundTrip(WaitPhase.STREAM_CODEC, new WaitPhase()));
     }
 
     @Test

@@ -9,6 +9,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import ua.vilnahramota.VilnaHramota;
 import ua.vilnahramota.core.content.Dialogue;
 import ua.vilnahramota.core.content.DialogueSession;
+import ua.vilnahramota.core.rules.CalendarRules;
 import ua.vilnahramota.network.DialogueChoice;
 import ua.vilnahramota.network.DialogueView;
 import ua.vilnahramota.server.content.ContentLoader;
@@ -129,7 +130,9 @@ public final class DialogueService {
         Dialogue.Node node = current.get();
         List<DialogueView.Option> options = new ArrayList<>();
         for (int index : open.walk().visibleChoices(StoryService.context(player))) {
-            options.add(new DialogueView.Option(index, node.choices().get(index).text()));
+            Dialogue.Choice choice = node.choices().get(index);
+            options.add(new DialogueView.Option(index, choice.text(),
+                    CalendarRules.halfDay(choice.effects(), ContentLoader.current())));
         }
         if (!node.choices().isEmpty() && options.isEmpty()) {
             // Усі варіанти сховані умовами: інакше гравець застряг би у вікні.

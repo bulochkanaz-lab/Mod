@@ -17,6 +17,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import ua.vilnahramota.core.event.StoryEvent;
 import ua.vilnahramota.core.rules.ScaleRules;
+import ua.vilnahramota.core.state.Address;
 import ua.vilnahramota.core.state.Progress;
 import ua.vilnahramota.core.state.Scale;
 import ua.vilnahramota.core.state.Scales;
@@ -24,8 +25,10 @@ import ua.vilnahramota.core.state.StoryState;
 import ua.vilnahramota.server.content.ContentLoader;
 import ua.vilnahramota.server.scene.SceneRunner;
 import ua.vilnahramota.server.world.ZoneService;
+import ua.vilnahramota.server.story.Checkpoints;
 import ua.vilnahramota.server.story.DialogueService;
 import ua.vilnahramota.server.story.QuestService;
+import ua.vilnahramota.server.story.StoryClock;
 import ua.vilnahramota.server.story.StoryService;
 
 import java.util.ArrayList;
@@ -106,7 +109,105 @@ public final class VgCommand {
                                         .executes(VgCommand::questTalk)))
                         .then(Commands.literal("decline")
                                 .then(Commands.argument("id", StringArgumentType.word())
-                                        .executes(VgCommand::questDecline)))));
+                                        .executes(VgCommand::questDecline))))
+                // М8: календар і точки повернення.
+                .then(Commands.literal("day")
+                        .then(Commands.literal("next").executes(VgCommand::nextDay)))
+                .then(Commands.literal("wait").executes(VgCommand::waitPhase))
+                .then(Commands.literal("charter").executes(VgCommand::charter))
+                .then(Commands.literal("address")
+                        .then(Commands.argument("address", StringArgumentType.word())
+                                .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(Arrays.stream(Address.values())
+                                        .map(address -> address.name().toLowerCase(java.util.Locale.ROOT)), builder))
+                                .executes(VgCommand::setAddress)))
+                .then(Commands.literal("point")
+                        .then(Commands.literal("list").executes(VgCommand::listPoints))
+                        .then(Commands.literal("save")
+                                .then(Commands.argument("kind", StringArgumentType.word())
+                                        .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(
+                                                Arrays.stream(Checkpoints.Kind.values()).map(kind -> kind.id), builder))
+                                        .executes(VgCommand::savePoint)))));
+    }
+
+    /** /vg day next (TECH_SPEC 9.4): ніч минає одразу, без прогнозу. Точки повернення — як після сну. */
+    private static int nextDay(CommandContext<CommandSourceStack> ctx) {
+        MinecraftServer server = ctx.getSource().getServer();
+        if (!ZoneService.isStoryWorld(server.overworld())) {
+            ctx.getSource().sendFailure(Component.translatable("vg.clock.world"));
+            return 0;
+        }
+        StoryState state = StoryClock.nextDay(server);
+        ctx.getSource().sendSuccess(() -> Component.translatable("vg.day.next", state.clock().day()), true);
+        return 1;
+    }
+
+    /** Грамота «Ніхто, вільний» для перевірки ранку з пропискою. Як /vg goto, умов сюжету не питає. */
+    private static int charter(CommandContext<CommandSourceStack> ctx) {
+        StoryService.grantCharter(ctx.getSource().getServer());
+        ctx.getSource().sendSuccess(() -> Component.translatable("vg.charter.done"), true);
+        return 1;
+    }
+
+    /**
+     * Адреса в книзі для перевірки прогнозу (Ганна, прописка). Як /vg goto, правил AddressRules не питає:
+     * у родині терпіння Ганни стартує за вироком, а виїзд із родини ставить family.left.
+     */
+    private static int setAddress(CommandContext<CommandSourceStack> ctx) {
+        String id = StringArgumentType.getString(ctx, "address");
+        Optional<Address> address = Arrays.stream(Address.values())
+                .filter(value -> value.name().equalsIgnoreCase(id)).findFirst();
+        if (address.isEmpty()) {
+            ctx.getSource().sendFailure(Component.translatable("vg.address.unknown", id));
+            return 0;
+        }
+        StoryService.apply(ctx.getSource().getServer(), new StoryEvent.SetAddress(address.get()));
+        ctx.getSource().sendSuccess(() -> Component.translatable("vg.address.set", id), true);
+        return 1;
+    }
+
+    /** «Зачекати» для гравця, що набрав команду: як кнопка в прогнозі. */
+    private static int waitPhase(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        ServerPlayer player = ctx.getSource().getPlayerOrException();
+        if (!StoryClock.waitPhase(player)) {
+            ctx.getSource().sendFailure(Component.translatable("vg.wait.no"));
+            return 0;
+        }
+        return 1;
+    }
+
+    private static int listPoints(CommandContext<CommandSourceStack> ctx) {
+        List<Checkpoints.Info> points = Checkpoints.list(Checkpoints.worldDir(ctx.getSource().getServer()));
+        if (points.isEmpty()) {
+            ctx.getSource().sendSuccess(() -> Component.translatable("vg.point.none"), false);
+            return 0;
+        }
+        for (Checkpoints.Info info : points) {
+            ctx.getSource().sendSuccess(() -> Component.translatable("vg.point.line", info.kind().id, info.day(),
+                    Component.translatable("vg.hud.phase." + info.phase().name().toLowerCase(java.util.Locale.ROOT)),
+                    info.chapter(), info.bytes() / 1024), false);
+        }
+        return points.size();
+    }
+
+    private static int savePoint(CommandContext<CommandSourceStack> ctx) {
+        MinecraftServer server = ctx.getSource().getServer();
+        String id = StringArgumentType.getString(ctx, "kind");
+        Optional<Checkpoints.Kind> kind = Checkpoints.Kind.byId(id);
+        if (kind.isEmpty()) {
+            ctx.getSource().sendFailure(Component.translatable("vg.point.unknown", id));
+            return 0;
+        }
+        if (!ZoneService.isStoryWorld(server.overworld())) {
+            ctx.getSource().sendFailure(Component.translatable("vg.clock.world"));
+            return 0;
+        }
+        List<Checkpoints.Info> made = Checkpoints.create(server, List.of(kind.get()));
+        if (made.isEmpty()) {
+            ctx.getSource().sendFailure(Component.translatable("vg.point.failed", id));
+            return 0;
+        }
+        ctx.getSource().sendSuccess(() -> Component.translatable("vg.point.saved", id, made.getFirst().bytes() / 1024), true);
+        return 1;
     }
 
     /** М7: завдання для перевірки, поки їх не запускають прогулянки (М10). */

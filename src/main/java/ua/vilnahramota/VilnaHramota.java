@@ -15,10 +15,12 @@ import ua.vilnahramota.server.npc.NpcDirector;
 import ua.vilnahramota.server.scene.SceneRunner;
 import ua.vilnahramota.server.story.DialogueService;
 import ua.vilnahramota.server.story.QuestService;
+import ua.vilnahramota.server.story.StoryClock;
 import ua.vilnahramota.server.story.StorySync;
 import ua.vilnahramota.server.world.Blueprints;
 import ua.vilnahramota.server.world.WorldCommands;
 import ua.vilnahramota.server.world.ZoneProtection;
+import ua.vilnahramota.server.world.NightGrowth;
 import ua.vilnahramota.server.world.ZoneService;
 
 /**
@@ -60,5 +62,9 @@ public final class VilnaHramota {
         NeoForge.EVENT_BUS.register(StorySync.class);
         Blueprints.register(modEventBus);
         modContainer.registerConfig(ModConfig.Type.CLIENT, QuestHints.SPEC);
+
+        // М8: календар, сон із прогнозом, «Зачекати» й точки повернення.
+        NeoForge.EVENT_BUS.register(StoryClock.class);
+        NeoForge.EVENT_BUS.register(NightGrowth.class);
     }
 }

@@ -11,24 +11,36 @@ import org.lwjgl.glfw.GLFW;
 import ua.vilnahramota.client.hud.QuestHints;
 import ua.vilnahramota.client.hud.QuestHud;
 import ua.vilnahramota.client.render.ClientScene;
+import ua.vilnahramota.client.world.ClientCheckpoints;
+import ua.vilnahramota.core.rules.CalendarRules;
+import ua.vilnahramota.core.state.Phase;
 import ua.vilnahramota.core.state.QuestState;
 import ua.vilnahramota.core.state.Scales;
 import ua.vilnahramota.network.JournalPage;
 import ua.vilnahramota.network.JournalPage.QuestEntry;
+import ua.vilnahramota.server.story.Checkpoints;
 
 import java.util.List;
 import java.util.Locale;
 
 import static net.minecraft.network.chat.Component.translatable;
 
-/** Записник М7. Кожна зміна завдань чекає підтвердження від сервера. */
+/**
+ * Записник М7. Кожна зміна завдань чекає підтвердження від сервера.
+ * М8: вкладка «Точки» (TECH_SPEC 7.4): повернення до сну чи початку розділу й «Зачекати».
+ */
 public final class JournalScreen extends Screen {
     private static final int INK = 0xff29221f, GOLD = 0xfff6cb80, PAPER = 0xfff1e2bf, MUTED = 0xff725e49;
     private static final List<String> GROUPS = List.of(QuestState.ACTIVE, QuestState.DONE, QuestState.DECLINED);
     private static final ItemStack BOOK = new ItemStack(Items.WRITABLE_BOOK);
+    /** Висота рядка точки повернення у вкладці «Точки». */
+    private static final int POINT_ROW = 28;
     private int left, top, w, h, scroll, maxScroll, index, version;
     private String group = QuestState.ACTIVE;
-    private boolean people, confirm;
+    private boolean people, points, confirm;
+    private List<Checkpoints.Info> pointList = List.of();
+    /** Точка, повернення до якої гравець натиснув і ще не підтвердив. */
+    private Checkpoints.Kind confirmPoint;
     private List<QuestEntry> entries = List.of();
     private QuestEntry selected;
 
@@ -67,10 +79,21 @@ public final class JournalScreen extends Screen {
         h = Math.min(height - 16, 252);
         left = (width - w) / 2;
         top = (height - h) / 2;
-        button(w - 198, 8, 83, translatable("vg.journal.tasks"), !people, () -> { people = false; refresh(); });
-        button(w - 112, 8, 76, translatable("vg.journal.people"), people, () -> { people = true; refresh(); });
+        button(w - 270, 8, 80, translatable("vg.journal.tasks"), !people && !points, () -> { people = false; points = false; refresh(); });
+        button(w - 187, 8, 72, translatable("vg.journal.people"), people, () -> { people = true; points = false; refresh(); });
+        button(w - 112, 8, 76, translatable("vg.journal.points"), points, () -> {
+            points = true;
+            people = false;
+            pointList = ClientCheckpoints.list();
+            confirmPoint = null;
+            refresh();
+        });
         button(w - 31, 8, 22, translatable("vg.journal.close"), false, this::onClose);
         if (people) return;
+        if (points) {
+            pointWidgets();
+            return;
+        }
 
         int tab = (w - 20) / 3;
         for (int i = 0; i < GROUPS.size(); i++) {
@@ -113,6 +136,29 @@ public final class JournalScreen extends Screen {
         }
     }
 
+    /** «Зачекати» (3.5) і кнопки повернення. Повернення просить підтвердження, бо після нього цей день минає. */
+    private void pointWidgets() {
+        var state = ClientStory.snapshot().orElse(null);
+        if (state != null && CalendarRules.storyTime(state.chapter()) && CalendarRules.canWait(state.phase())) {
+            String wait = state.phase() == Phase.MORNING ? "vg.sleep.wait.evening" : "vg.sleep.wait.night";
+            button(w - 150, 40, 140, translatable(wait), false, () -> {
+                ClientStory.waitPhase();
+                onClose();
+            });
+        }
+        int y = 70;
+        for (var info : pointList) {
+            Checkpoints.Kind kind = info.kind();
+            if (kind == confirmPoint) {
+                button(w - 172, y + 3, 104, translatable("vg.points.confirm"), true, () -> ClientCheckpoints.restore(kind));
+                button(w - 64, y + 3, 54, translatable("vg.points.cancel"), false, () -> { confirmPoint = null; rebuildWidgets(); });
+            } else {
+                button(w - 110, y + 3, 100, translatable("vg.points.back"), false, () -> { confirmPoint = kind; rebuildWidgets(); });
+            }
+            y += POINT_ROW;
+        }
+    }
+
     private void button(int x, int y, int width, Component text, boolean marked, Runnable action) {
         addRenderableWidget(new AbstractButton(left + x, top + y, width, 19, text) {
             @Override public void onPress() { action.run(); }
@@ -141,6 +187,8 @@ public final class JournalScreen extends Screen {
         g.drawString(font, title, left + 32, top + 13, GOLD, false);
         if (people) {
             people(g);
+        } else if (points) {
+            points(g);
         } else if (selected == null) {
             g.drawCenteredString(font, translatable("vg.journal.empty"), left + w / 2, top + h / 2, MUTED);
         } else {
@@ -156,6 +204,10 @@ public final class JournalScreen extends Screen {
         }
         var chapter = translatable("vg.journal.chapter", selected.chapter());
         g.drawString(font, chapter, x, top + 68, MUTED, false);
+        if (selected.halfDay()) {
+            // Дія на пів дня має пісочний годинник ще до початку (3.5).
+            g.drawString(font, translatable("vg.halfday"), x + font.width(chapter) + 10, top + 68, MUTED, false);
+        }
         g.drawString(font, translatable(selected.title()), x, top + 82, INK, false);
         g.fill(x, top + 95, left + w - 17, top + 96, 0xffbda886);
         int start = top + 100;
@@ -174,6 +226,38 @@ public final class JournalScreen extends Screen {
             y += 4;
         }
         endScroll(g, start, end, y);
+    }
+
+    /** Сьогодні, «Зачекати» й точки повернення: вид, день, фаза, розділ і розмір. */
+    private void points(GuiGraphics g) {
+        int x = left + 16;
+        var state = ClientStory.snapshot().orElse(null);
+        if (state != null) {
+            var now = translatable("vg.hud.day", state.day()).append(" · ")
+                    .append(translatable("vg.hud.phase." + state.phase().name().toLowerCase(Locale.ROOT)));
+            g.drawString(font, translatable("vg.points.now", now), x, top + 46, INK, false);
+            if (CalendarRules.storyTime(state.chapter()) && !CalendarRules.canWait(state.phase())) {
+                var night = translatable("vg.points.night");
+                g.drawString(font, night, left + w - 10 - font.width(night), top + 46, MUTED, false);
+            }
+        }
+        g.fill(x, top + 62, left + w - 16, top + 63, 0xffbda886);
+        int y = top + 70;
+        if (pointList.isEmpty()) {
+            g.drawString(font, translatable("vg.points.empty"), x, y + 6, MUTED, false);
+            y += POINT_ROW;
+        }
+        for (var info : pointList) {
+            g.drawString(font, translatable("vg.points.kind." + info.kind().id), x, y + 3, INK, false);
+            var phase = translatable("vg.hud.phase." + info.phase().name().toLowerCase(Locale.ROOT));
+            String size = String.format(Locale.ROOT, "%.1f", info.bytes() / 1048576.0);
+            g.drawString(font, translatable("vg.points.info", info.day(), phase, info.chapter(), size), x, y + 14, MUTED, false);
+            y += POINT_ROW;
+        }
+        for (var line : font.split(translatable("vg.points.note"), w - 32)) {
+            g.drawString(font, line, x, y + 4, MUTED, false);
+            y += 11;
+        }
     }
 
     private void people(GuiGraphics g) {

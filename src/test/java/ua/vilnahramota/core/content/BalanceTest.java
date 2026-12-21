@@ -16,7 +16,7 @@ class BalanceTest {
         Balance balance = TestBalance.load();
 
         assertEquals(new Balance.Start(20, 0, 0), balance.start());
-        assertEquals(20, balance.address().fine());
+        assertEquals(new Balance.AddressLaw(20, 5, 5), balance.address());
         assertEquals(new Balance.Hanna(8, 3, 1), balance.hanna());
         assertEquals(new Balance.VerdictValues(40, 0), balance.verdicts().quarry());
         assertEquals(new Balance.VerdictValues(100, 20), balance.verdicts().acquittedAndArrest());
@@ -29,6 +29,7 @@ class BalanceTest {
         assertEquals(new Balance.Ballot(30, 60, 0.05, 0.2), balance.election());
         assertEquals(new Balance.Endings(70, 60, 6), balance.ending());
         assertEquals(new Balance.Quests(3), balance.quests());
+        assertEquals(new Balance.Night(3), balance.night());
     }
 
     @Test

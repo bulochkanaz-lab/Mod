@@ -13,7 +13,7 @@ import java.util.Objects;
  * Поточний баланс ставить завантажувач контенту (server/content), правила читають його через current().
  */
 public record Balance(Start start, AddressLaw address, Hanna hanna, Verdicts verdicts, Market trade,
-                      WorkshopLaw workshop, Ballot election, Endings ending, Quests quests) {
+                      WorkshopLaw workshop, Ballot election, Endings ending, Quests quests, Night night) {
 
     private static volatile Balance current;
 
@@ -42,10 +42,16 @@ public record Balance(Start start, AddressLaw address, Hanna hanna, Verdicts ver
         ).apply(i, Start::new)));
     }
 
-    /** Прописка (TECH_SPEC 6.2): штраф другого ранку без адреси. */
-    public record AddressLaw(int fine) {
-        public static final Codec<AddressLaw> CODEC = ContentCodecs.object(
-                ContentCodecs.NON_NEGATIVE.fieldOf("fine").xmap(AddressLaw::new, AddressLaw::fine));
+    /**
+     * Прописка й щоденні платежі (TECH_SPEC 6.2): штраф другого ранку без адреси, податок містянина
+     * й внесок родині Тимоша за дах і їжу. Платежі стягує ранок (CalendarRules), що не покривають монети, іде в борг.
+     */
+    public record AddressLaw(int fine, int tax, int familyFee) {
+        public static final Codec<AddressLaw> CODEC = ContentCodecs.object(RecordCodecBuilder.mapCodec(i -> i.group(
+                ContentCodecs.NON_NEGATIVE.fieldOf("fine").forGetter(AddressLaw::fine),
+                ContentCodecs.NON_NEGATIVE.fieldOf("tax").forGetter(AddressLaw::tax),
+                ContentCodecs.NON_NEGATIVE.fieldOf("family_fee").forGetter(AddressLaw::familyFee)
+        ).apply(i, AddressLaw::new)));
     }
 
     /** Терпіння Ганни (TECH_SPEC 6.8): щоранкова втрата й те, що можна повернути за день. */
@@ -140,6 +146,12 @@ public record Balance(Start start, AddressLaw address, Hanna hanna, Verdicts ver
                 Codec.doubleRange(0, Double.MAX_VALUE).fieldOf("reach_radius").xmap(Quests::new, Quests::reachRadius));
     }
 
+    /** Сюжетна ніч (Б15): на скільки стадій за ніч виростають рослини на дозволених ділянках. */
+    public record Night(int cropStages) {
+        public static final Codec<Night> CODEC = ContentCodecs.object(
+                ContentCodecs.NON_NEGATIVE.fieldOf("crop_stages").xmap(Night::new, Night::cropStages));
+    }
+
     public static final Codec<Balance> CODEC = ContentCodecs.object(RecordCodecBuilder.mapCodec(i -> i.group(
             Start.CODEC.fieldOf("start").forGetter(Balance::start),
             AddressLaw.CODEC.fieldOf("address").forGetter(Balance::address),
@@ -149,6 +161,7 @@ public record Balance(Start start, AddressLaw address, Hanna hanna, Verdicts ver
             WorkshopLaw.CODEC.fieldOf("workshop").forGetter(Balance::workshop),
             Ballot.CODEC.fieldOf("election").forGetter(Balance::election),
             Endings.CODEC.fieldOf("ending").forGetter(Balance::ending),
-            Quests.CODEC.fieldOf("quests").forGetter(Balance::quests)
+            Quests.CODEC.fieldOf("quests").forGetter(Balance::quests),
+            Night.CODEC.fieldOf("night").forGetter(Balance::night)
     ).apply(i, Balance::new)));
 }

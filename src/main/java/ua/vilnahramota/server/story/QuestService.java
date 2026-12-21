@@ -18,8 +18,9 @@ import ua.vilnahramota.core.content.Quest;
 import ua.vilnahramota.core.content.Quest.Objective;
 import ua.vilnahramota.core.content.Quest.ObjectiveType;
 import ua.vilnahramota.core.event.StoryEvent;
+import ua.vilnahramota.core.rules.CalendarRules;
 import ua.vilnahramota.core.rules.QuestRules;
-import ua.vilnahramota.core.state.Phase;
+import ua.vilnahramota.core.state.Clock;
 import ua.vilnahramota.core.state.QuestState;
 import ua.vilnahramota.core.state.StoryState;
 import ua.vilnahramota.network.JournalPage;
@@ -66,7 +67,8 @@ public final class QuestService {
     private static final Map<UUID, String> TRACKED = new HashMap<>();
     /** Останнє розпочате завдання: його мета на HUD, доки гравець не вибере інше. */
     private static String lastStarted = "";
-    private static Phase lastPhase;
+    /** День і фаза під час останньої перевірки: wait виконано, щойно вони змінилися (зокрема після сну вранці). */
+    private static Clock lastClock;
     /** Де стоїть креслення: його знає код креслень (server/world, М7 Astra). Поки його немає, напряму до креслення нема. */
     private static Function<String, Optional<Vec3>> blueprints = blueprint -> Optional.empty();
 
@@ -187,7 +189,7 @@ public final class QuestService {
             QuestState state = StoryService.getState(player).progress().quests().get(questId);
             return QuestRules.goal(quest, state).map(objective -> new StorySnapshot.Goal(questId, quest.title(),
                     objective.id(), objective.text(), QuestRules.progress(state, objective), objective.needed(),
-                    target(player, objective), quest.hintAfterSeconds()));
+                    target(player, objective), quest.hintAfterSeconds(), CalendarRules.halfDay(quest)));
         });
     }
 
@@ -207,7 +209,7 @@ public final class QuestService {
                             QuestRules.progress(state, objective), objective.needed(), available.contains(objective)))
                     .toList();
             entries.add(new JournalPage.QuestEntry(id, quest.title(), quest.chapter(), state.status(), id.equals(tracked),
-                    quest.canDecline() && QuestRules.active(state), objectives));
+                    quest.canDecline() && QuestRules.active(state), objectives, CalendarRules.halfDay(quest)));
         });
         entries.sort(Comparator.comparing((JournalPage.QuestEntry entry) -> entry.chapter()).thenComparing(JournalPage.QuestEntry::id));
         return new JournalPage(entries);
@@ -218,9 +220,10 @@ public final class QuestService {
      * Її кличе тік гравця; тести кличуть напряму.
      */
     public static void check(ServerPlayer player) {
-        Phase phase = StoryService.getState(player).clock().phase();
-        boolean phaseChanged = lastPhase != null && lastPhase != phase;
-        lastPhase = phase;
+        Clock clock = StoryService.getState(player).clock();
+        Clock moment = new Clock(clock.day(), clock.phase(), Map.of());
+        boolean phaseChanged = lastClock != null && !lastClock.equals(moment);
+        lastClock = moment;
         for (Map.Entry<String, Quest> entry : activeQuests(player)) {
             String questId = entry.getKey();
             Quest quest = entry.getValue();
@@ -339,7 +342,7 @@ public final class QuestService {
         PENDING.clear();
         TRACKED.clear();
         lastStarted = "";
-        lastPhase = null;
+        lastClock = null;
     }
 
     // ---- Усередині ----
