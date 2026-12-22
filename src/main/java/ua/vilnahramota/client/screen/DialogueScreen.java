@@ -89,8 +89,14 @@ public final class DialogueScreen extends Screen {
     }
 
     private String fullText() {
-        String text = shownLine().text().getString();
-        return text.isEmpty() ? text : "«" + text + "»";
+        ClientDialogue.Line line = shownLine();
+        String text = line.text().getString();
+        return text.isEmpty() || narration(line) ? text : "«" + text + "»";
+    }
+
+    /** М9: рядок без мовця — це оповідь («Писар питає ім'я»), а не чиїсь слова, тож лапок у нього немає. */
+    private static boolean narration(ClientDialogue.Line line) {
+        return line.speakerId().isEmpty() && !line.answer();
     }
 
     private boolean typed() {
@@ -212,7 +218,8 @@ public final class DialogueScreen extends Screen {
             if (!line.speaker().getString().isEmpty()) {
                 text = text.copy().append(line.speaker()).append(": ");
             }
-            text = text.copy().append("«").append(line.text()).append("»");
+            text = narration(line) ? text.copy().append(line.text())
+                    : text.copy().append("«").append(line.text()).append("»");
             lines.addAll(font.split(text, innerWidth));
         }
         int fit = Math.max(0, (bottom - top - 2 * PAD - lineHeight - 4) / lineHeight);

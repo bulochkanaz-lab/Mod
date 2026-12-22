@@ -1,0 +1,8 @@
+{
+  "kind": "human",
+  "morning": "bridge.post",
+  "evening": "city.barracks",
+  "night": "city.barracks",
+  "named": false,
+  "child": false
+}

@@ -77,6 +77,21 @@ class StoryPacketsTest {
         assertEquals(new WaitPhase(), roundTrip(WaitPhase.STREAM_CODEC, new WaitPhase()));
     }
 
+    /** Розділ 1 (М9): чобіт, ім'я для писаря й «сюжету ще не видно». Слот -1 означає «нічого не ховати». */
+    @Test
+    void chapterOnePacketsSurvive() {
+        assertEquals(new StoryHidden(), roundTrip(StoryHidden.STREAM_CODEC, new StoryHidden()));
+        assertEquals(new BootOffer(), roundTrip(BootOffer.STREAM_CODEC, new BootOffer()));
+        assertEquals(new NamePrompt(), roundTrip(NamePrompt.STREAM_CODEC, new NamePrompt()));
+        for (int slot : new int[]{-1, 0, 40}) {
+            assertEquals(new BootChoice(slot), roundTrip(BootChoice.STREAM_CODEC, new BootChoice(slot)));
+        }
+        String longest = "Ї".repeat(HeroName.MAX_LENGTH);
+        for (String name : new String[]{"", "Максим", longest}) {
+            assertEquals(new HeroName(name), roundTrip(HeroName.STREAM_CODEC, new HeroName(name)));
+        }
+    }
+
     @Test
     void journalActionSurvives() {
         for (JournalAction.Action action : JournalAction.Action.values()) {

@@ -22,4 +22,10 @@ public record Clock(int day, Phase phase, Map<String, Integer> deadlines) {
     public Clock withPhase(Phase value) {
         return new Clock(day, value, deadlines);
     }
+
+    public Clock withDeadline(String name, int deadlineDay) {
+        Map<String, Integer> next = new java.util.TreeMap<>(deadlines);
+        next.put(name, deadlineDay);
+        return new Clock(day, phase, next);
+    }
 }

@@ -1,0 +1,10 @@
+{
+  "id": "c1.scribe",
+  "start": "a1",
+  "nodes": {
+    "a1": {
+      "text": "dlg.c1.scribe",
+      "end": true
+    }
+  }
+}

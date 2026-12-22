@@ -33,6 +33,10 @@ public final class NpcGameTests {
         var state = StoryService.getState(level);
         for (Phase phase : Phase.values()) {
             Schedule.all.forEach((id, rule) -> {
+                if (rule.sceneOnly()) {
+                    test.assertTrue(NpcDirector.find(id) == null, "no scene-only actor in a schedule: " + id);
+                    return;
+                }
                 var anchor = ZoneService.anchor(rule.target(phase));
                 test.assertTrue(anchor != null, "anchor " + id + " " + phase);
                 player.moveTo(anchor.pos());

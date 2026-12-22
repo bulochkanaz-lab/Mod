@@ -23,5 +23,6 @@
   "election": { "old_voters_per_side": 30, "empty_chest": 60, "paper": 0.05, "parchment": 0.2 },
   "ending": { "respect": 70, "trust": 60, "donkey_meetings": 6 },
   "quests": { "reach_radius": 3 },
-  "night": { "crop_stages": 3 }
+  "night": { "crop_stages": 3 },
+  "chapter_one": { "knights_day": 3, "knights_after_minutes": 40, "post_radius": 12, "sleep_hint_minutes": 5, "boot_items": 1, "execution_in_days": 15 }
 }

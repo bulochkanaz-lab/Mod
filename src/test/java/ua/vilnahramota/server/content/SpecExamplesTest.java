@@ -93,8 +93,8 @@ class SpecExamplesTest {
         Scene scene = ContentLoader.read(read(EXAMPLES).files()).content().scenes().get("c1.knights");
 
         assertEquals(11, scene.steps().size());
-        assertEquals(new Scene.Sound("vilna_hramota:hunting_horn", Scene.PLAYER), scene.steps().get(0).action());
-        assertEquals(new Scene.Walk("orest", Scene.PLAYER, 4, Optional.of(60), Optional.of("knocked_out")),
+        assertEquals(new Scene.Sound("vilna_hramota:hunting_horn", Scene.PLAYER, 1f), scene.steps().get(0).action());
+        assertEquals(new Scene.Walk("orest", Scene.PLAYER, 4, Optional.of(60), Optional.of("knocked_out"), Optional.empty()),
                 scene.steps().get(2).action());
         assertTrue(scene.steps().get(3).safePoint());
         assertTrue(scene.steps().get(4).action() instanceof Scene.Branch);

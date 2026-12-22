@@ -9,10 +9,12 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
+import ua.vilnahramota.core.rules.ChapterOneRules;
 import ua.vilnahramota.core.state.Scale;
 import ua.vilnahramota.core.state.Scales;
 import ua.vilnahramota.core.state.StoryState;
 import ua.vilnahramota.network.JournalAction;
+import ua.vilnahramota.network.StoryHidden;
 import ua.vilnahramota.network.StorySnapshot;
 import ua.vilnahramota.network.ToastCue;
 import ua.vilnahramota.server.world.ZoneService;
@@ -110,9 +112,22 @@ public final class StorySync {
         return ZoneService.isStoryWorld(player.server.overworld());
     }
 
-    private static void send(ServerPlayer player) {
+    /** Чи має клієнт цього гравця знімок, тобто чи видно HUD і чи відкривається журнал. */
+    static boolean shown(ServerPlayer player) {
+        return SENT.containsKey(player.getUUID());
+    }
+
+    static void send(ServerPlayer player) {
         // Поки світ без позначки, знімок не запам'ятовуємо: після /vg greybox він піде одразу.
         if (!inStoryWorld(player)) {
+            return;
+        }
+        // М9: у звичайному виживанні розділу 1 «про сюжет ніщо не натякає» (сценарій), тож HUD і журналу ще немає.
+        if (ChapterOneRules.SURVIVE.equals(StoryService.getState(player).progress().node())) {
+            // Історія повернулася на початок (/vg reset): клієнт ще тримає старий знімок, забираємо його.
+            if (SENT.remove(player.getUUID()) != null) {
+                deliver(player, new StoryHidden());
+            }
             return;
         }
         StorySnapshot snapshot = snapshot(player);

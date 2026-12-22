@@ -8,11 +8,16 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import ua.vilnahramota.VilnaHramota;
+import ua.vilnahramota.network.BootChoice;
+import ua.vilnahramota.network.BootOffer;
+import ua.vilnahramota.network.HeroName;
 import ua.vilnahramota.network.JournalAction;
+import ua.vilnahramota.network.NamePrompt;
 import ua.vilnahramota.network.SleepConfirm;
 import ua.vilnahramota.network.SleepForecast;
 import ua.vilnahramota.network.WaitPhase;
 import ua.vilnahramota.network.JournalPage;
+import ua.vilnahramota.network.StoryHidden;
 import ua.vilnahramota.network.StorySnapshot;
 import ua.vilnahramota.network.ToastCue;
 
@@ -49,6 +54,13 @@ public final class ClientStory {
 
     public static void receive(StorySnapshot value) {
         snapshot = value;
+    }
+
+    /** Історія почалася спочатку: сюжету ще не видно, тож забути все, що про нього знали. */
+    public static void receive(StoryHidden hidden) {
+        snapshot = null;
+        journal = null;
+        toasts.clear();
     }
 
     public static void receive(ToastCue value) {
@@ -106,6 +118,32 @@ public final class ClientStory {
     /** Лягти спати після прогнозу. acceptDanger: гравець підтвердив небезпечні рядки. */
     public static void sleep(boolean acceptDanger) {
         send(new SleepConfirm(acceptDanger));
+    }
+
+    /** М9: герой здався й може сховати в чоботі один предмет. */
+    public static void receive(BootOffer offer) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player != null) {
+            mc.setScreen(new BootScreen());
+        }
+    }
+
+    /** М9: писар питає ім'я. */
+    public static void receive(NamePrompt prompt) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player != null) {
+            mc.setScreen(new NameScreen());
+        }
+    }
+
+    /** Що сховати в чоботі: слот інвентарю або -1. */
+    public static void boot(int slot) {
+        send(new BootChoice(slot));
+    }
+
+    /** Ім'я для писаря; порожнє теж можна. */
+    public static void heroName(String name) {
+        send(new HeroName(name));
     }
 
     /** «Зачекати» (TECH_SPEC 3.5): ранок стає вечором, вечір — ніччю. Кнопку може мати й журнал. */

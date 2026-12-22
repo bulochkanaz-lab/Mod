@@ -1,0 +1,29 @@
+{
+  "id": "c1.knights",
+  "start": "a1",
+  "nodes": {
+    "a1": {
+      "speaker": "orest",
+      "text": "dlg.c1.knights.a1",
+      "next": "c1"
+    },
+    "c1": {
+      "choices": [
+        {
+          "text": "dlg.c1.knights.c1.surrender",
+          "end": true,
+          "effects": [
+            {
+              "type": "set_flag",
+              "flag": "c1.surrendered"
+            }
+          ]
+        },
+        {
+          "text": "dlg.c1.knights.c1.resist",
+          "end": true
+        }
+      ]
+    }
+  }
+}

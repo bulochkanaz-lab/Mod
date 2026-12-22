@@ -2,7 +2,9 @@ package ua.vilnahramota.server.scene;
 
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.DamageTypeTags;
 import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
@@ -16,6 +18,7 @@ import ua.vilnahramota.network.SceneCue;
 import ua.vilnahramota.network.SceneCue.Kind;
 import ua.vilnahramota.server.content.ContentLoader;
 import ua.vilnahramota.server.npc.NpcDirector;
+import ua.vilnahramota.server.npc.NpcHitEvent;
 import ua.vilnahramota.server.story.DialogueEvent;
 import ua.vilnahramota.server.story.DialogueService;
 import ua.vilnahramota.server.story.StoryService;
@@ -68,7 +71,7 @@ public final class SceneRunner {
         if (event.getEntity() instanceof ServerPlayer player) tickPlayer(player, ContentLoader.current().scenes());
     }
 
-    static void tickPlayer(ServerPlayer player, Map<String, Scene> scenes) {
+    public static void tickPlayer(ServerPlayer player, Map<String, Scene> scenes) {
         if (active != null && active.player != player) return;
         if (!ZoneService.isStoryWorld(player.level()) || !player.isAlive()) {
             suspend(player, true);
@@ -98,14 +101,14 @@ public final class SceneRunner {
         send(new SceneCue(Kind.BEGIN, 0));
         if (black) send(new SceneCue(Kind.BLACK, 0));
         actors.restore(saved);
-        if (!camera.isEmpty()) camera(camera, 0);
+        if (!camera.isEmpty()) camera(camera, 0, false);
     }
 
     private void send(SceneCue cue) {
         PacketDistributor.sendToPlayer(player, cue);
     }
 
-    private void camera(String id, int ticks) {
+    private void camera(String id, int ticks, boolean ride) {
         if (Scene.PLAYER.equals(id)) {
             camera = "";
             send(new SceneCue(Kind.PLAYER, ticks));
@@ -113,7 +116,9 @@ public final class SceneRunner {
             camera = id;
             var view = actors.target(id, true);
             var eye = ZoneService.anchor(id) == null ? view.pos() : view.pos().add(0, player.getEyeHeight(), 0);
-            send(new SceneCue(Kind.CAMERA, ticks, eye, view.yaw(), 0, "", ""));
+            // На два тіки довше за крок: камера не завмирає між відрізками поїздки, бо наступний приходить раніше.
+            if (ride && ticks > 0) ticks += 2;
+            send(new SceneCue(ride ? Kind.RIDE : Kind.CAMERA, ticks, eye, view.yaw(), 0, "", ""));
         }
     }
 
@@ -138,6 +143,7 @@ public final class SceneRunner {
             passed = 0;
             save(actors.snapshot(camera, black));
         }
+        actors.tickRunners();
         if (dialogue != null) return;
         actors.faceTargets();
         int next = index + 1;
@@ -189,11 +195,14 @@ public final class SceneRunner {
             }
             case Scene.Camera move -> {
                 int duration = ticks(move.seconds());
-                if (elapsed == 0) camera(move.to(), duration);
+                if (elapsed == 0) {
+                    if (move.ride()) actors.teleport(new Scene.Teleport(Scene.PLAYER, move.to()));
+                    camera(move.to(), duration, move.ride());
+                }
                 if (elapsed++ < duration) return;
             }
-            case Scene.Sound sound -> send(new SceneCue(Kind.SOUND, 0, actors.target(sound.at(), false).pos(),
-                    0, 0, sound.sound(), ""));
+            case Scene.Sound sound -> send(new SceneCue(Kind.SOUND, 0, actors.target(sound.at(), true).pos(),
+                    0, sound.pitch(), sound.sound(), ""));
             case Scene.Teleport teleport -> actors.teleport(teleport);
             case Scene.Branch branch -> {
                 if (!replay) next = StoryService.test(player, branch.condition()) ? jump(branch.then())
@@ -256,12 +265,40 @@ public final class SceneRunner {
         if (event.finished()) active.advance(active.index + 1);
     }
 
+    /** М9: гравець ударив актора, поки той іде: сцена переходить на мітку on_hit (сценарій, розділ 1: «битися»). */
+    @SubscribeEvent
+    public static void hit(NpcHitEvent event) {
+        var scene = active;
+        if (scene == null || scene.player != event.player() || !scene.actors.plays(event.npc())
+                || !scene.scene.id().equals(StoryService.getState(event.player()).progress().scene())) return;
+        // Кожен spawn займає тік. Перший лицар уже може отримати удар, поки з'являються інші.
+        int index = scene.index;
+        while (index < scene.scene.steps().size() && scene.scene.steps().get(index).action() instanceof Scene.Spawn) index++;
+        if (index < scene.scene.steps().size()
+                && scene.scene.steps().get(index).action() instanceof Scene.Walk walk && walk.onHit().isPresent()) {
+            scene.actors.actor(walk.npc()).getNavigation().stop();
+            walk.followers().stream().filter(scene.actors::plays).forEach(id -> scene.actors.actor(id).getNavigation().stop());
+            scene.advance(scene.jump(walk.onHit().get()));
+        }
+    }
+
+    /**
+     * М9: у розмові, в темряві й поки камера не в нього, герой не може захиститися, тож шкоди не отримує.
+     * Інакше зомбі на світанку третього дня міг убити його посеред «Чий ти?» або поїздки.
+     */
+    @SubscribeEvent
+    public static void protect(LivingIncomingDamageEvent event) {
+        if (active != null && active.player == event.getEntity()
+                && (active.black || !active.camera.isEmpty() || active.dialogue != null)
+                && !event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) event.setCanceled(true);
+    }
+
     private static void finish(ServerPlayer player) {
         StoryService.apply(player.server, new StoryEvent.SaveScene("", 0, SceneResume.EMPTY));
         suspend(player, true);
     }
 
-    static void suspend(ServerPlayer player, boolean notify) {
+    public static void suspend(ServerPlayer player, boolean notify) {
         if (active == null || active.player != player) return;
         var previous = active;
         active = null;

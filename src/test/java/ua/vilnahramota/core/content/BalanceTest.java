@@ -30,6 +30,7 @@ class BalanceTest {
         assertEquals(new Balance.Endings(70, 60, 6), balance.ending());
         assertEquals(new Balance.Quests(3), balance.quests());
         assertEquals(new Balance.Night(3), balance.night());
+        assertEquals(new Balance.ChapterOne(3, 40, 12, 5, 1, 15), balance.chapterOne());
     }
 
     @Test

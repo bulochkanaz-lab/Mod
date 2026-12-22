@@ -1,0 +1,6 @@
+{
+  "hunting_horn": {
+    "subtitle": "vg.sound.hunting_horn",
+    "sounds": [ { "name": "item.goat_horn.sound.0", "type": "event" } ]
+  }
+}

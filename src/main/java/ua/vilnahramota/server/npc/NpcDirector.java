@@ -41,17 +41,20 @@ import ua.vilnahramota.server.world.ZoneService;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Supplier;
 
 public final class NpcDirector {
+    private static final Set<String> HUNT = Set.of("orest", "knight_1", "knight_2", "knight_3");
     private static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(Registries.ENTITY_TYPE, VilnaHramota.MOD_ID);
     public static final Supplier<EntityType<StoryNpc>> HUMAN = register("story_npc", StoryNpc::new, EntityType.PLAYER);
     public static final Supplier<EntityType<StoryNpc.StoryDonkey>> DONKEY = register("podatok", StoryNpc.StoryDonkey::new, EntityType.DONKEY);
     public static final Supplier<EntityType<StoryNpc.StoryChicken>> CHICKEN = register("hen", StoryNpc.StoryChicken::new, EntityType.CHICKEN);
     public static final Supplier<EntityType<StoryNpc.StoryGoat>> GOAT = register("goat", StoryNpc.StoryGoat::new, EntityType.GOAT);
+    public static final Supplier<EntityType<StoryNpc.Boar>> BOAR = register("boar", StoryNpc.Boar::new, EntityType.PIG);
     static final Map<String, Supplier<? extends EntityType<? extends Mob>>> TYPES =
-            Map.of("human", HUMAN, "donkey", DONKEY, "chicken", CHICKEN, "goat", GOAT);
+            Map.of("human", HUMAN, "donkey", DONKEY, "chicken", CHICKEN, "goat", GOAT, "boar", BOAR);
     private static final TicketController TICKETS = new TicketController(ResourceLocation.fromNamespaceAndPath(VilnaHramota.MOD_ID, "scene"));
     private static final Map<String, Actor> actors = new HashMap<>();
     private static final Map<UUID, Gaze> gazes = new HashMap<>();
@@ -69,6 +72,8 @@ public final class NpcDirector {
             e.put(DONKEY.get(), AbstractChestedHorse.createBaseChestedHorseAttributes().build());
             e.put(CHICKEN.get(), Chicken.createAttributes().build());
             e.put(GOAT.get(), Goat.createAttributes().build());
+            e.put(BOAR.get(), Mob.createMobAttributes().add(Attributes.MOVEMENT_SPEED, 0.36)
+                    .add(Attributes.FOLLOW_RANGE, 32).build());
         });
         bus.addListener((RegisterTicketControllersEvent e) -> e.register(TICKETS));
         NeoForge.EVENT_BUS.addListener((AddReloadListenerEvent e) -> e.addListener(new Schedule.Loader()));
@@ -129,6 +134,10 @@ public final class NpcDirector {
     }
 
     private static Anchor destination(String id, Schedule rule, StoryState state, Phase phase) {
+        if (rule.sceneOnly()) return null;
+        // На посту не потрібна друга копія загону, який іде за кабаном або супроводжує героя.
+        if (HUNT.contains(id) && (state.progress().scene().equals("c1.knights")
+                || state.progress().scene().equals("c1.ride"))) return null;
         var saved = state.npcs().get(id);
         var life = saved == null ? Life.ACTIVE : saved.life();
         if (life == Life.DEAD || life == Life.AWAY) return null;
@@ -233,7 +242,7 @@ public final class NpcDirector {
     public static Mob claim(ServerLevel level, String id) {
         if (!ZoneService.isStoryWorld(level)) return null;
         var rule = Schedule.all.get(id);
-        if (rule == null) return null;
+        if (rule == null || rule.sceneOnly()) return null;
         var state = StoryService.getState(level);
         var saved = state.npcs().get(id);
         String at = saved != null && !saved.anchor().isEmpty() ? saved.anchor() : rule.target(phase(level, state));
@@ -270,6 +279,8 @@ public final class NpcDirector {
         actor.ticket = null;
         actor.mob.getNavigation().stop();
         actor.mob.removeTag(StoryNpc.IN_SCENE);
+        var rule = Schedule.all.get(id);
+        if (rule != null && rule.sceneOnly()) actor.mob.discard();
     }
 
     @SubscribeEvent

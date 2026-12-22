@@ -1,0 +1,88 @@
+{
+  "id": "c1.sold",
+  "steps": [
+    {
+      "do": "spawn",
+      "npc": "clerk",
+      "near": "yard.clerk"
+    },
+    {
+      "do": "spawn",
+      "npc": "count",
+      "near": "yard.count_from"
+    },
+    {
+      "do": "look",
+      "npc": "clerk",
+      "at": "player"
+    },
+    {
+      "do": "camera",
+      "to": "yard.book_view",
+      "seconds": 0.7
+    },
+    {
+      "do": "dialogue",
+      "id": "c1.book",
+      "safe_point": true
+    },
+    {
+      "do": "branch",
+      "if": { "type": "flag", "flag": "c1.resisted" },
+      "then": "unruly",
+      "else": "count"
+    },
+    {
+      "label": "unruly",
+      "do": "dialogue",
+      "id": "c1.unruly",
+      "safe_point": true
+    },
+    {
+      "label": "count",
+      "do": "camera",
+      "to": "yard.sale_view",
+      "seconds": 1
+    },
+    {
+      "do": "walk",
+      "npc": "count",
+      "to": "player",
+      "stop_at": 3,
+      "timeout": 15,
+      "on_timeout": "pay"
+    },
+    {
+      "label": "pay",
+      "do": "look",
+      "npc": "count",
+      "at": "player"
+    },
+    {
+      "do": "dialogue",
+      "id": "c1.count",
+      "safe_point": true
+    },
+    {
+      "do": "fade",
+      "to": "black",
+      "seconds": 2
+    },
+    {
+      "do": "set_flag",
+      "flag": "c1.sold"
+    },
+    {
+      "do": "teleport",
+      "target": "player",
+      "anchor": "count.gate",
+      "safe_point": true
+    },
+    { "do": "camera", "to": "player" },
+    {
+      "do": "fade",
+      "to": "clear",
+      "seconds": 2
+    }
+  ]
+}

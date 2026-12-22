@@ -227,6 +227,24 @@ class ContentCheckerTest {
     }
 
     @Test
+    void onHitLeadsToALabelAndTheHeroRidesToAnAnchor() {
+        List<String> problems = new Content().scene("""
+                { "id": "t", "steps": [
+                  { "do": "walk", "npc": "zlata", "to": "player", "on_hit": "nowhere" },
+                  { "do": "walk", "npc": "zlata", "to": "player", "on_hit": "hit" },
+                  { "do": "camera", "to": "market.dokiia", "ride": true },
+                  { "do": "camera", "to": "zlata", "ride": true },
+                  { "do": "stop" },
+                  { "label": "hit", "do": "stop" }
+                ] }
+                """).check();
+
+        assertProblem(problems, "сцена t, крок 1 (walk): on_hit: невідома мітка «nowhere»");
+        assertProblem(problems, "сцена t, крок 4 (camera): ride: герой їде лише до якоря, а «zlata» не якір");
+        assertEquals(2, problems.size(), () -> String.join("\n", problems)); // крок 6 досяжний через on_hit
+    }
+
+    @Test
     void sceneTargetIsPlayerNpcOrAnchor() {
         List<String> problems = new Content().scene(SCENE.replace("\"near\": \"player\"", "\"near\": \"hero\"")).check();
 
@@ -282,6 +300,20 @@ class ContentCheckerTest {
 
         assertProblem(problems, "завдання q, ціль talk: dialogue: невідомий діалог «nope»");
         assertProblem(problems, "завдання walk, ціль go: тип reach не має поля dialogue");
+    }
+
+    @Test
+    void chaseValidatesBackgroundRunAndFormation() {
+        var valid = """
+                { "id": "hunt", "steps": [
+                    { "do": "walk", "npc": "zlata", "to": "player", "pass_by": 5, "timeout": 6 },
+                    { "do": "walk", "npc": "hordii", "to": "player", "followers": ["zlata"] }
+                ] }
+                """;
+        assertEquals(List.of(), new Content().scene(valid).check());
+        assertProblem(new Content().scene(valid.replace("timeout", "stop_at")).check(), "pass_by");
+        assertProblem(new Content().scene(valid.replace("[\"zlata\"]", "[\"hordii\"]")).check(), "двічі");
+        assertProblem(new Content().scene(valid.replace("[\"zlata\"]", "[\"unknown\"]")).check(), "unknown");
     }
 
     @Test

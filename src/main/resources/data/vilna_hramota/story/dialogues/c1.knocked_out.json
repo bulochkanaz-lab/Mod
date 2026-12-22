@@ -1,0 +1,10 @@
+{
+  "id": "c1.knocked_out",
+  "start": "a1",
+  "nodes": {
+    "a1": {
+      "text": "dlg.c1.knocked_out",
+      "end": true
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "kind": "human",
+  "morning": "yard.clerk",
+  "evening": "yard.clerk",
+  "night": "yard.clerk",
+  "named": false,
+  "child": false
+}

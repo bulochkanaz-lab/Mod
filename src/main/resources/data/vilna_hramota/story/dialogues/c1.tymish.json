@@ -1,0 +1,41 @@
+{
+  "id": "c1.tymish",
+  "start": "a1",
+  "nodes": {
+    "a1": {
+      "text": "dlg.c1.tymish.bread",
+      "effects": [
+        {
+          "type": "give_item",
+          "item": "minecraft:bread",
+          "count": 1
+        }
+      ],
+      "next": "a2"
+    },
+    "a2": {
+      "text": "dlg.c1.tymish.family",
+      "next": "a3"
+    },
+    "a3": {
+      "text": "dlg.c1.tymish.accused",
+      "effects": [
+        {
+          "type": "record_fact",
+          "fact": "neighbour_15_days"
+        }
+      ],
+      "next": "a4"
+    },
+    "a4": {
+      "speaker": "tymish",
+      "text": "dlg.c1.tymish.both_sides",
+      "next": "a5"
+    },
+    "a5": {
+      "speaker": "tymish",
+      "text": "dlg.c1.tymish.nobody",
+      "end": true
+    }
+  }
+}

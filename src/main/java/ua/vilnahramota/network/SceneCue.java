@@ -10,7 +10,8 @@ import ua.vilnahramota.VilnaHramota;
 /** Лише показ сцени (3.7). Координати й тривалість обчислює сервер. */
 public record SceneCue(Kind kind, int ticks, Vec3 position, float yaw, float pitch, String key, String speaker)
         implements CustomPacketPayload {
-    public enum Kind { BEGIN, END, BLACK, CLEAR, CAMERA, PLAYER, SOUND, SAY }
+    /** RIDE — та сама камера, але герой їде разом із нею: швидкість рівна, самого його не видно. */
+    public enum Kind { BEGIN, END, BLACK, CLEAR, CAMERA, PLAYER, SOUND, SAY, RIDE }
 
     public static final Type<SceneCue> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(VilnaHramota.MOD_ID, "scene_cue"));
     public static final StreamCodec<FriendlyByteBuf, SceneCue> STREAM_CODEC = StreamCodec.of((out, cue) -> {

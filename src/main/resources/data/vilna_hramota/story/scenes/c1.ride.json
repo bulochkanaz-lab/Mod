@@ -1,0 +1,96 @@
+{
+  "id": "c1.ride",
+  "steps": [
+    {
+      "do": "fade",
+      "to": "black",
+      "seconds": 1
+    },
+    {
+      "do": "camera",
+      "to": "road.ride_1",
+      "ride": true,
+      "safe_point": true
+    },
+    {
+      "do": "wait",
+      "seconds": 1
+    },
+    {
+      "do": "fade",
+      "to": "clear",
+      "seconds": 1
+    },
+    {
+      "do": "camera",
+      "to": "road.ride_2",
+      "seconds": 4,
+      "ride": true
+    },
+    {
+      "do": "camera",
+      "to": "road.ride_3",
+      "seconds": 5,
+      "ride": true
+    },
+    {
+      "do": "camera",
+      "to": "road.ride_4",
+      "seconds": 3.5,
+      "ride": true
+    },
+    {
+      "do": "camera",
+      "to": "road.ride_5",
+      "seconds": 2.7,
+      "ride": true
+    },
+    {
+      "do": "camera",
+      "to": "road.ride_6",
+      "seconds": 4.3,
+      "ride": true
+    },
+    {
+      "do": "camera",
+      "to": "road.checkpoint",
+      "seconds": 3.4,
+      "ride": true
+    },
+    {
+      "do": "camera",
+      "to": "bridge.scale",
+      "seconds": 3,
+      "ride": true
+    },
+    {
+      "do": "camera",
+      "to": "bridge.view_reeds",
+      "seconds": 3
+    },
+    {
+      "do": "wait",
+      "seconds": 2
+    },
+    {
+      "do": "fade",
+      "to": "black",
+      "seconds": 1
+    },
+    {
+      "do": "teleport",
+      "target": "player",
+      "anchor": "dungeon.door",
+      "safe_point": true
+    },
+    {
+      "do": "camera",
+      "to": "player"
+    },
+    {
+      "do": "fade",
+      "to": "clear",
+      "seconds": 1
+    }
+  ]
+}

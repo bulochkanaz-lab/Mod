@@ -13,7 +13,8 @@ import java.util.Objects;
  * Поточний баланс ставить завантажувач контенту (server/content), правила читають його через current().
  */
 public record Balance(Start start, AddressLaw address, Hanna hanna, Verdicts verdicts, Market trade,
-                      WorkshopLaw workshop, Ballot election, Endings ending, Quests quests, Night night) {
+                      WorkshopLaw workshop, Ballot election, Endings ending, Quests quests, Night night,
+                      ChapterOne chapterOne) {
 
     private static volatile Balance current;
 
@@ -152,6 +153,22 @@ public record Balance(Start start, AddressLaw address, Hanna hanna, Verdicts ver
                 ContentCodecs.NON_NEGATIVE.fieldOf("crop_stages").xmap(Night::new, Night::cropStages));
     }
 
+    /**
+     * Розділ 1 (TECH_SPEC 3.4, 3.5, Б1, Б3): у який день і через скільки хвилин гри приходять лицарі, як близько
+     * до поста зупиняє патруль, коли сусід підганяє спати, скільки предметів сховати в чоботі й за скільки днів страта.
+     */
+    public record ChapterOne(int knightsDay, int knightsAfterMinutes, int postRadius, int sleepHintMinutes, int bootItems,
+                             int executionInDays) {
+        public static final Codec<ChapterOne> CODEC = ContentCodecs.object(RecordCodecBuilder.mapCodec(i -> i.group(
+                ContentCodecs.POSITIVE.fieldOf("knights_day").forGetter(ChapterOne::knightsDay),
+                ContentCodecs.POSITIVE.fieldOf("knights_after_minutes").forGetter(ChapterOne::knightsAfterMinutes),
+                ContentCodecs.POSITIVE.fieldOf("post_radius").forGetter(ChapterOne::postRadius),
+                ContentCodecs.POSITIVE.fieldOf("sleep_hint_minutes").forGetter(ChapterOne::sleepHintMinutes),
+                ContentCodecs.NON_NEGATIVE.fieldOf("boot_items").forGetter(ChapterOne::bootItems),
+                ContentCodecs.POSITIVE.fieldOf("execution_in_days").forGetter(ChapterOne::executionInDays)
+        ).apply(i, ChapterOne::new)));
+    }
+
     public static final Codec<Balance> CODEC = ContentCodecs.object(RecordCodecBuilder.mapCodec(i -> i.group(
             Start.CODEC.fieldOf("start").forGetter(Balance::start),
             AddressLaw.CODEC.fieldOf("address").forGetter(Balance::address),
@@ -162,6 +179,7 @@ public record Balance(Start start, AddressLaw address, Hanna hanna, Verdicts ver
             Ballot.CODEC.fieldOf("election").forGetter(Balance::election),
             Endings.CODEC.fieldOf("ending").forGetter(Balance::ending),
             Quests.CODEC.fieldOf("quests").forGetter(Balance::quests),
-            Night.CODEC.fieldOf("night").forGetter(Balance::night)
+            Night.CODEC.fieldOf("night").forGetter(Balance::night),
+            ChapterOne.CODEC.fieldOf("chapter_one").forGetter(Balance::chapterOne)
     ).apply(i, Balance::new)));
 }

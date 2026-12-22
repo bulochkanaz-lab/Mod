@@ -1,0 +1,110 @@
+{
+  "id": "c1.knights",
+  "steps": [
+    {
+      "do": "sound",
+      "sound": "vilna_hramota:hunting_horn",
+      "at": "player"
+    },
+    {
+      "do": "spawn",
+      "npc": "boar",
+      "near": "player",
+      "distance": 13
+    },
+    {
+      "do": "walk",
+      "npc": "boar",
+      "to": "player",
+      "pass_by": 12,
+      "timeout": 6
+    },
+    { "do": "wait", "seconds": 0.45 },
+    {
+      "do": "spawn",
+      "npc": "orest",
+      "near": "player",
+      "distance": 24
+    },
+    {
+      "do": "spawn",
+      "npc": "knight_1",
+      "near": "player",
+      "distance": 26
+    },
+    {
+      "do": "spawn",
+      "npc": "knight_2",
+      "near": "player",
+      "distance": 26
+    },
+    {
+      "do": "spawn",
+      "npc": "knight_3",
+      "near": "player",
+      "distance": 26
+    },
+    {
+      "do": "walk",
+      "npc": "orest",
+      "followers": ["knight_1", "knight_2", "knight_3"],
+      "to": "player",
+      "stop_at": 4,
+      "timeout": 60,
+      "on_timeout": "knocked_out",
+      "on_hit": "knocked_out"
+    },
+    {
+      "do": "look",
+      "npc": "orest",
+      "at": "player"
+    },
+    {
+      "do": "dialogue",
+      "id": "c1.knights",
+      "safe_point": true
+    },
+    {
+      "do": "branch",
+      "if": {
+        "type": "flag",
+        "flag": "c1.surrendered"
+      },
+      "then": "ride",
+      "else": "knocked_out"
+    },
+    {
+      "label": "ride",
+      "do": "start_scene",
+      "scene": "c1.ride"
+    },
+    {
+      "do": "stop"
+    },
+    {
+      "label": "knocked_out",
+      "do": "fade",
+      "to": "black",
+      "seconds": 2
+    },
+    {
+      "do": "set_flag",
+      "flag": "c1.resisted"
+    },
+    {
+      "do": "dialogue",
+      "id": "c1.knocked_out"
+    },
+    {
+      "do": "teleport",
+      "target": "player",
+      "anchor": "dungeon.cell_1",
+      "safe_point": true
+    },
+    {
+      "do": "fade",
+      "to": "clear",
+      "seconds": 2
+    }
+  ]
+}

@@ -360,7 +360,16 @@ public final class ContentChecker {
                 case Scene.Walk walk -> {
                     npc(at, "npc", walk.npc());
                     target(at, "to", walk.to());
+                    walk.followers().forEach(id -> npc(at, "followers", id));
+                    if (walk.followers().contains(walk.npc()) || walk.followers().stream().distinct().count() != walk.followers().size()) {
+                        problem(at, "той самий NPC у загоні двічі");
+                    }
+                    if (walk.passBy() > 0 && (walk.timeout().isEmpty() || walk.stopAt() != 0 || walk.onHit().isPresent()
+                            || walk.onTimeout().isPresent() || !walk.followers().isEmpty())) {
+                        problem(at, "фоновий пробіг pass_by потребує timeout і не має stop_at, followers чи переходів");
+                    }
                     walk.onTimeout().ifPresent(label -> label(at, "on_timeout", label, labels));
+                    walk.onHit().ifPresent(label -> label(at, "on_hit", label, labels));
                     if (walk.onTimeout().isPresent() && walk.timeout().isEmpty()) {
                         problem(at, "on_timeout без timeout");
                     }
@@ -378,7 +387,12 @@ public final class ContentChecker {
                         problem(at, "невідомий діалог «" + dialogue.id() + "»");
                     }
                 }
-                case Scene.Camera camera -> target(at, "to", camera.to());
+                case Scene.Camera camera -> {
+                    target(at, "to", camera.to());
+                    if (camera.ride() && !content.anchors().contains(camera.to())) {
+                        problem(at, "ride: герой їде лише до якоря, а «" + camera.to() + "» не якір");
+                    }
+                }
                 case Scene.Sound sound -> {
                     sound(at, sound.sound());
                     target(at, "at", sound.at());
@@ -434,6 +448,7 @@ public final class ContentChecker {
                     case Scene.Walk walk -> {
                         next.add(n + 1);
                         walk.onTimeout().ifPresent(label -> next.add(labels.getOrDefault(label, -1)));
+                        walk.onHit().ifPresent(label -> next.add(labels.getOrDefault(label, -1)));
                     }
                     default -> next.add(n + 1);
                 }

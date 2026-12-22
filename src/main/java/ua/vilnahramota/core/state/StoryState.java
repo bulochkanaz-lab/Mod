@@ -77,6 +77,10 @@ public record StoryState(
         return new StoryState(schema, progress, clock, scales, purse, value, caseFile, trade, workshop, election, npcs, flags, counters, facts, patches);
     }
 
+    public StoryState withCounters(Map<String, Integer> value) {
+        return new StoryState(schema, progress, clock, scales, purse, housing, caseFile, trade, workshop, election, npcs, flags, value, facts, patches);
+    }
+
     public StoryState withTrade(Trade value) {
         return new StoryState(schema, progress, clock, scales, purse, housing, caseFile, value, workshop, election, npcs, flags, counters, facts, patches);
     }

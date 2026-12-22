@@ -1,0 +1,65 @@
+{
+  "id": "c1.dungeon",
+  "steps": [
+    {
+      "do": "spawn",
+      "npc": "tymish",
+      "near": "dungeon.cell_2"
+    },
+    {
+      "do": "teleport",
+      "target": "player",
+      "anchor": "dungeon.cell_1"
+    },
+    {
+      "do": "look",
+      "npc": "tymish",
+      "at": "player"
+    },
+    {
+      "do": "sound",
+      "sound": "minecraft:block.note_block.flute",
+      "at": "tymish",
+      "pitch": 1.1892
+    },
+    {
+      "do": "wait",
+      "seconds": 0.3
+    },
+    {
+      "do": "sound",
+      "sound": "minecraft:block.note_block.flute",
+      "at": "tymish",
+      "pitch": 1.4142
+    },
+    {
+      "do": "wait",
+      "seconds": 0.3
+    },
+    {
+      "do": "sound",
+      "sound": "minecraft:block.note_block.flute",
+      "at": "tymish",
+      "pitch": 1.7818
+    },
+    {
+      "do": "wait",
+      "seconds": 0.3
+    },
+    {
+      "do": "sound",
+      "sound": "minecraft:block.note_block.flute",
+      "at": "tymish",
+      "pitch": 1.5874
+    },
+    {
+      "do": "wait",
+      "seconds": 0.6
+    },
+    {
+      "do": "dialogue",
+      "id": "c1.tymish",
+      "safe_point": true
+    }
+  ]
+}

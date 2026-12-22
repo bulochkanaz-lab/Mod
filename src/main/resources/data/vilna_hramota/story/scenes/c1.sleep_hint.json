@@ -1,0 +1,10 @@
+{
+  "id": "c1.sleep_hint",
+  "steps": [
+    {
+      "do": "say",
+      "npc": "tymish",
+      "text": "dlg.c1.tymish.sleep"
+    }
+  ]
+}

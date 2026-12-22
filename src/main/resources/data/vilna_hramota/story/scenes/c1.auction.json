@@ -1,0 +1,53 @@
+{
+  "id": "c1.auction",
+  "steps": [
+    {
+      "do": "fade",
+      "to": "black",
+      "seconds": 2
+    },
+    {
+      "do": "set_flag",
+      "flag": "c1.night_passed"
+    },
+    {
+      "do": "wait",
+      "seconds": 2
+    },
+    {
+      "do": "teleport",
+      "target": "player",
+      "anchor": "yard.block",
+      "safe_point": true
+    },
+    {
+      "do": "spawn",
+      "npc": "clerk",
+      "near": "yard.clerk"
+    },
+    {
+      "do": "spawn",
+      "npc": "count",
+      "near": "yard.count_from"
+    },
+    {
+      "do": "look",
+      "npc": "clerk",
+      "at": "player"
+    },
+    {
+      "do": "fade",
+      "to": "clear",
+      "seconds": 2
+    },
+    {
+      "do": "dialogue",
+      "id": "c1.scribe",
+      "safe_point": true
+    },
+    {
+      "do": "set_flag",
+      "flag": "c1.name_asked"
+    }
+  ]
+}

@@ -15,6 +15,7 @@ import ua.vilnahramota.server.npc.NpcDirector;
 import ua.vilnahramota.server.scene.SceneRunner;
 import ua.vilnahramota.server.story.DialogueService;
 import ua.vilnahramota.server.story.QuestService;
+import ua.vilnahramota.server.story.ChapterOne;
 import ua.vilnahramota.server.story.StoryClock;
 import ua.vilnahramota.server.story.StorySync;
 import ua.vilnahramota.server.world.Blueprints;
@@ -66,5 +67,8 @@ public final class VilnaHramota {
         // М8: календар, сон із прогнозом, «Зачекати» й точки повернення.
         NeoForge.EVENT_BUS.register(StoryClock.class);
         NeoForge.EVENT_BUS.register(NightGrowth.class);
+
+        // М9: розділ 1 «Ніхто»: лицарі, темниця, торг.
+        NeoForge.EVENT_BUS.register(ChapterOne.class);
     }
 }

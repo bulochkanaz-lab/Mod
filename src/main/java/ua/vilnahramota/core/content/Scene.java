@@ -26,7 +26,7 @@ public record Scene(String id, List<Step> steps) {
     /**
      * Один крок.
      *
-     * @param label     мітка для branch і on_timeout
+     * @param label     мітка для branch, on_timeout і on_hit
      * @param safePoint звідси сцена продовжиться після виходу з гри (Б25)
      */
     public record Step(Optional<String> label, boolean safePoint, Action action) {
@@ -44,8 +44,22 @@ public record Scene(String id, List<Step> steps) {
         }
     }
 
-    /** NPC іде до цілі й зупиняється за stopAt блоків. Якщо не дійшов за timeout секунд, сцена йде на мітку onTimeout. */
-    public record Walk(String npc, String to, int stopAt, Optional<Integer> timeout, Optional<String> onTimeout) implements Action {
+    /**
+     * NPC іде до цілі й зупиняється за stopAt блоків. Якщо не дійшов за timeout секунд, сцена йде на мітку onTimeout.
+     * Якщо гравець тим часом ударив когось з акторів сцени, вона йде на мітку onHit (сценарій, розділ 1: «битися»).
+     * followers ідуть за ним. passBy задає фоновий пробіг на вказану кількість блоків за ціль.
+     */
+    public record Walk(String npc, String to, int stopAt, Optional<Integer> timeout, Optional<String> onTimeout,
+                       Optional<String> onHit, int passBy, List<String> followers) implements Action {
+        public Walk {
+            followers = List.copyOf(followers);
+        }
+
+        public Walk(String npc, String to, int stopAt, Optional<Integer> timeout, Optional<String> onTimeout,
+                    Optional<String> onHit) {
+            this(npc, to, stopAt, timeout, onTimeout, onHit, 0, List.of());
+        }
+
         public String kind() {
             return "walk";
         }
@@ -88,17 +102,26 @@ public record Scene(String id, List<Step> steps) {
 
     public enum FadeTo { BLACK, CLEAR }
 
-    /** Камера переходить до цілі, "player" повертає її героєві (TECH_SPEC 4.4). */
-    public record Camera(String to, float seconds) implements Action {
+    /**
+     * Камера переходить до цілі, "player" повертає її героєві (TECH_SPEC 4.4). ride: герой їде разом із камерою.
+     * Його переносить до якоря, самого його не видно, а швидкість рівна. Без цього далека камера показує порожнечу:
+     * клієнт вантажить світ навколо тіла героя.
+     */
+    public record Camera(String to, float seconds, boolean ride) implements Action {
         public String kind() {
             return "camera";
         }
     }
 
     /** Звук біля цілі. */
-    public record Sound(String sound, String at) implements Action {
+    public record Sound(String sound, String at, float pitch) implements Action {
         public String kind() {
             return "sound";
+        }
+
+        /** Номер нотного блока (0–24) для цієї висоти звуку: за ним нота над головою має свій колір (TECH_SPEC 8). */
+        public static int note(float pitch) {
+            return Math.clamp(Math.round(12 + 12 * Math.log(pitch) / Math.log(2)), 0, 24);
         }
     }
 
@@ -173,7 +196,10 @@ public record Scene(String id, List<Step> steps) {
                 ContentCodecs.ID.fieldOf("to").forGetter(Walk::to),
                 ContentCodecs.NON_NEGATIVE.optionalFieldOf("stop_at", 0).forGetter(Walk::stopAt),
                 ContentCodecs.POSITIVE.optionalFieldOf("timeout").forGetter(Walk::timeout),
-                ContentCodecs.ID.optionalFieldOf("on_timeout").forGetter(Walk::onTimeout)
+                ContentCodecs.ID.optionalFieldOf("on_timeout").forGetter(Walk::onTimeout),
+                ContentCodecs.ID.optionalFieldOf("on_hit").forGetter(Walk::onHit),
+                ContentCodecs.NON_NEGATIVE.optionalFieldOf("pass_by", 0).forGetter(Walk::passBy),
+                ContentCodecs.ID.listOf().optionalFieldOf("followers", List.of()).forGetter(Walk::followers)
         ).apply(i, Walk::new)));
         kinds.put("look", RecordCodecBuilder.<Look>mapCodec(i -> i.group(
                 ContentCodecs.ID.fieldOf("npc").forGetter(Look::npc),
@@ -191,11 +217,13 @@ public record Scene(String id, List<Step> steps) {
         ).apply(i, Fade::new)));
         kinds.put("camera", RecordCodecBuilder.<Camera>mapCodec(i -> i.group(
                 ContentCodecs.ID.fieldOf("to").forGetter(Camera::to),
-                ContentCodecs.NON_NEGATIVE_FLOAT.optionalFieldOf("seconds", 0f).forGetter(Camera::seconds)
+                ContentCodecs.NON_NEGATIVE_FLOAT.optionalFieldOf("seconds", 0f).forGetter(Camera::seconds),
+                Codec.BOOL.optionalFieldOf("ride", false).forGetter(Camera::ride)
         ).apply(i, Camera::new)));
         kinds.put("sound", RecordCodecBuilder.<Sound>mapCodec(i -> i.group(
                 ContentCodecs.ID.fieldOf("sound").forGetter(Sound::sound),
-                ContentCodecs.ID.optionalFieldOf("at", PLAYER).forGetter(Sound::at)
+                ContentCodecs.ID.optionalFieldOf("at", PLAYER).forGetter(Sound::at),
+                ContentCodecs.NON_NEGATIVE_FLOAT.optionalFieldOf("pitch", 1f).forGetter(Sound::pitch)
         ).apply(i, Sound::new)));
         kinds.put("teleport", RecordCodecBuilder.<Teleport>mapCodec(i -> i.group(
                 ContentCodecs.ID.fieldOf("target").forGetter(Teleport::target),

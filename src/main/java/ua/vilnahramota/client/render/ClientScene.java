@@ -3,6 +3,7 @@ package ua.vilnahramota.client.render;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
@@ -19,14 +20,20 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
 import net.neoforged.neoforge.client.event.RenderHandEvent;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.neoforged.neoforge.client.event.RenderPlayerEvent;
 import net.neoforged.neoforge.client.event.SelectMusicEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import ua.vilnahramota.VilnaHramota;
+import ua.vilnahramota.core.content.Scene;
 import ua.vilnahramota.network.SceneCue;
 
 @EventBusSubscriber(modid = VilnaHramota.MOD_ID, value = Dist.CLIENT)
 public final class ClientScene {
+    /** Від очей до місця над написом імені. */
+    private static final double ABOVE_HEAD = 0.9;
+
     private static ClientScene current;
 
     private Marker camera;
@@ -37,6 +44,8 @@ public final class ClientScene {
     private int elapsed;
     private int fadeTicks, faded;
     private float opacity, from, to;
+    /** Герой їде разом із камерою (М9), тож його самого не малюємо, доки камера не повернеться до нього. */
+    private RideView ride;
     private Component subtitle;
     private int subtitleTicks;
 
@@ -69,7 +78,7 @@ public final class ClientScene {
                 fadeTicks = cue.ticks();
                 if (fadeTicks == 0) opacity = to;
             }
-            case PLAYER, CAMERA -> {
+            case PLAYER, CAMERA, RIDE -> {
                 if (camera == null) {
                     if (cue.kind() == SceneCue.Kind.PLAYER) return;
                     previousView = mc.options.getCameraType();
@@ -79,7 +88,9 @@ public final class ClientScene {
                     camera.moveTo(mc.player.getEyePosition(), mc.player.getYRot(), mc.player.getXRot());
                     mc.setCameraEntity(camera);
                 }
-                origin = camera.position();
+                if (cue.kind() == SceneCue.Kind.RIDE && ride == null) ride = new RideView(mc.level);
+                origin = cue.kind() == SceneCue.Kind.RIDE && move != null && move.kind() == SceneCue.Kind.RIDE
+                        ? ride.frontOr(camera.position()) : camera.position();
                 yaw = camera.getYRot();
                 pitch = camera.getXRot();
                 elapsed = 0;
@@ -89,8 +100,14 @@ public final class ClientScene {
             case SOUND -> {
                 var id = ResourceLocation.tryParse(cue.key());
                 var p = cue.position();
-                if (id != null) mc.level.playLocalSound(p.x, p.y, p.z, SoundEvent.createVariableRangeEvent(id),
-                        SoundSource.MASTER, 1, 1, false);
+                if (id == null) return;
+                mc.level.playLocalSound(p.x, p.y, p.z, SoundEvent.createVariableRangeEvent(id),
+                        SoundSource.MASTER, 1, cue.pitch(), false);
+                // М9: хто грає без звуку, бачить мелодію нотами над головою (TECH_SPEC 8).
+                if (id.getPath().startsWith("block.note_block.")) {
+                    mc.level.addAlwaysVisibleParticle(ParticleTypes.NOTE, true, p.x, p.y + ABOVE_HEAD, p.z,
+                            Scene.Sound.note(cue.pitch()) / 24.0, 0, 0);
+                }
             }
             case SAY -> {
                 subtitle = Component.translatable("scene.subtitle", Component.translatable(cue.speaker()),
@@ -106,11 +123,17 @@ public final class ClientScene {
             restore(mc);
             return;
         }
-        float t = fraction * fraction * (3 - 2 * fraction);
+        float t = move.kind() == SceneCue.Kind.RIDE ? fraction : fraction * fraction * (3 - 2 * fraction);
         var point = returning ? mc.player.getEyePosition() : move.position();
+        if (move.kind() == SceneCue.Kind.RIDE) point = point.add(0, RideView.HEIGHT, 0);
         var pos = origin.lerp(point, t);
         float y = Mth.rotLerp(t, yaw, returning ? mc.player.getYRot() : move.yaw());
         float x = Mth.lerp(t, pitch, returning ? mc.player.getXRot() : move.pitch());
+        if (move.kind() == SceneCue.Kind.RIDE) {
+            pos = ride.advance(pos, move.yaw(), move.ticks() == 0);
+            y = ride.heading();
+            x = RideView.PITCH;
+        } else if (ride != null) ride.idle();
         if (move.ticks() == 0) camera.moveTo(pos, y, x);
         else {
             camera.setOldPosAndRot();
@@ -126,6 +149,7 @@ public final class ClientScene {
         mc.options.setCameraType(previousView);
         camera = null;
         move = null;
+        ride = null;
     }
 
     private static void clear(Minecraft mc) {
@@ -154,7 +178,10 @@ public final class ClientScene {
         }
         if (scene.camera != null) {
             if (scene.elapsed < scene.move.ticks()) scene.moveCamera(mc, (float) ++scene.elapsed / scene.move.ticks());
-            else scene.camera.setOldPosAndRot();
+            else {
+                scene.camera.setOldPosAndRot();
+                if (scene.ride != null) scene.ride.idle();
+            }
         }
     }
 
@@ -168,9 +195,26 @@ public final class ClientScene {
     }
 
     @SubscribeEvent
-    public static void crosshair(RenderGuiLayerEvent.Pre event) {
-        if (current != null && current.camera != null && VanillaGuiLayers.CROSSHAIR.equals(event.getName())) {
+    public static void cameraHud(RenderGuiLayerEvent.Pre event) {
+        if (current == null || current.camera == null) return;
+        var layer = event.getName();
+        if (VanillaGuiLayers.CROSSHAIR.equals(layer) || VanillaGuiLayers.EXPERIENCE_BAR.equals(layer)
+                || VanillaGuiLayers.EXPERIENCE_LEVEL.equals(layer)) {
             event.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent
+    public static void rider(RenderPlayerEvent.Pre event) {
+        if (current != null && current.camera != null && current.ride != null
+                && event.getEntity() == Minecraft.getInstance().player) event.setCanceled(true);
+    }
+
+    @SubscribeEvent
+    public static void horses(RenderLevelStageEvent event) {
+        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_ENTITIES && current != null
+                && current.ride != null && current.camera == event.getCamera().getEntity()) {
+            current.ride.render(event);
         }
     }
 

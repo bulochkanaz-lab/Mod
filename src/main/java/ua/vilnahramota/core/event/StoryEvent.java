@@ -336,6 +336,68 @@ public sealed interface StoryEvent {
         }
     }
 
+    /**
+     * Перехід машини станів сюжету (TECH_SPEC 3.4): лише з вузла from і лише вперед. Якщо вузол уже інший
+     * (перехід уже стався або розробник переставив вузол), подія нічого не змінює. Розділ береться з назви вузла.
+     */
+    record Advance(String from, String to) implements StoryEvent {
+        public Advance {
+            if (from == null || !Progress.isKnownNode(from)) throw new IllegalArgumentException("Unknown node: " + from);
+            if (to == null || !Progress.isKnownNode(to)) throw new IllegalArgumentException("Unknown node: " + to);
+        }
+
+        @Override
+        public StoryState applyTo(StoryState state) {
+            Progress progress = state.progress();
+            if (!progress.node().equals(from)) {
+                return state;
+            }
+            int chapter = Progress.chapterOf(to);
+            return state.withProgress(progress.withNode(to, chapter < 0 ? progress.chapter() : chapter));
+        }
+    }
+
+    /**
+     * Ім'я, яке гравець назвав писареві (TECH_SPEC 3.4, c1.auction). У книзі все одно «Ніхто»,
+     * а це ім'я повертається у фіналі. Порожнє ім'я сюди не потрапляє: замість нього береться нік.
+     */
+    record SetHeroName(String name) implements StoryEvent {
+        public SetHeroName {
+            requireName(name, "Hero");
+        }
+
+        @Override
+        public StoryState applyTo(StoryState state) {
+            return state.withProgress(state.progress().withHeroName(name));
+        }
+    }
+
+    /** Лічильник state.counters (TECH_SPEC 3.2): назва й значення. */
+    record SetCounter(String name, int value) implements StoryEvent {
+        public SetCounter {
+            requireName(name, "Counter");
+        }
+
+        @Override
+        public StoryState applyTo(StoryState state) {
+            Map<String, Integer> counters = new java.util.TreeMap<>(state.counters());
+            counters.put(name, value);
+            return state.withCounters(counters);
+        }
+    }
+
+    /** Дедлайн у календарі (TECH_SPEC 3.2, 7.2): назва й день. HUD показує «До суду 2 дні». */
+    record SetDeadline(String name, int day) implements StoryEvent {
+        public SetDeadline {
+            requireName(name, "Deadline");
+        }
+
+        @Override
+        public StoryState applyTo(StoryState state) {
+            return state.withClock(state.clock().withDeadline(name, day));
+        }
+    }
+
     /** Перехід до вузла без умов. Лише для /vg goto: справжні переходи робить машина станів (TECH_SPEC 3.4). */
     record GoTo(String node) implements StoryEvent {
         public GoTo {
